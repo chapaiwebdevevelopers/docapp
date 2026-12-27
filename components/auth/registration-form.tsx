@@ -142,6 +142,16 @@ export default function RegistrationForm() {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError("")
+
+    // Password validation: Minimum 6 characters, including at least one uppercase letter and one lowercase letter.
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z]).{6,}$/
+    if (!passwordRegex.test(form.password)) {
+      setError(
+        "Password must be at least 6 characters long and include both uppercase and lowercase letters."
+      )
+      return
+    }
+
     setSubmitting(true)
 
     const payload: RegistrationPayload = {
@@ -448,10 +458,10 @@ export default function RegistrationForm() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={6}
                 value={form.password}
                 onChange={handleChange}
-                placeholder="Minimum 8 characters"
+                placeholder="Min. 6 chars (A-Z, a-z)"
                 className={cn(inputClass, "pr-10")}
               />
               <button

@@ -3,15 +3,25 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { LayoutDashboard, LogOut, Menu, X } from "lucide-react"
+import { CalendarDays, LayoutDashboard, LogOut, Menu, Settings, User, X } from "lucide-react"
 
 import {
   AUTH_ROUTES,
   DEFAULT_USER_ROLE,
   ROLE_DASHBOARD_ROUTES,
 } from "@/const/auth"
+import { DASHBOARD_ROLE_LABELS } from "@/static/dashboard"
 import { signOut, useSession } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -45,6 +55,21 @@ export default function Header() {
 
   const mobileOpen = mobileOpenPath === pathname
   const dashboardHref = getDashboardRoute(session?.user?.role)
+  const userRole = (session?.user?.role || DEFAULT_USER_ROLE) as keyof typeof DASHBOARD_ROLE_LABELS
+  const userName = session?.user?.name || "User"
+  const roleLabel = DASHBOARD_ROLE_LABELS[userRole] || "Patient"
+
+  const appointmentsHref =
+    userRole === "doctor"
+      ? "/dashboard/doctor/myappointments"
+      : `${dashboardHref}`
+  const appointmentsLabel =
+    userRole === "doctor" ? "Schedule Queue" : "My Appointments"
+
+  const settingsHref =
+    userRole === "doctor"
+      ? "/dashboard/doctor/settings"
+      : `${dashboardHref}`
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -112,24 +137,69 @@ export default function Header() {
               aria-hidden="true"
             />
           ) : session?.user ? (
-            <>
-              <Link
-                href={dashboardHref}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-border bg-brand-soft px-3.5 py-2 text-sm font-semibold text-brand transition-colors hover:bg-brand-border/40"
-              >
-                <LayoutDashboard className="size-4" />
-                Dashboard
-              </Link>
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-body transition-colors hover:border-danger-border hover:bg-danger-soft hover:text-danger disabled:opacity-50"
-              >
-                <LogOut className="size-4" />
-                {loggingOut ? "Logging out..." : "Logout"}
-              </button>
-            </>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-2 rounded-full border border-border bg-surface-subtle/50 py-1 pl-1 pr-3 transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <div className="flex size-7 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-xs font-bold text-on-primary shadow-avatar">
+                  {session.user.image ? (
+                    <img
+                      src={session.user.image}
+                      alt={userName}
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    userName.charAt(0).toUpperCase()
+                  )}
+                </div>
+                <span className="text-sm font-semibold text-heading">
+                  {userName}
+                </span>
+                <span className="hidden shrink-0 rounded-full border border-brand-border bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand sm:inline-flex">
+                  {roleLabel}
+                </span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-medium leading-none">{userName}</p>
+                        <span className="rounded-full border border-brand-border bg-brand-soft px-1.5 py-0.5 text-[9px] font-semibold text-brand">
+                          {roleLabel}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {session.user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href={dashboardHref} className="w-full flex items-center">
+                      <LayoutDashboard className="mr-2 size-4" />
+                      Dashboard
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={appointmentsHref} className="w-full flex items-center">
+                      <CalendarDays className="mr-2 size-4" />
+                      {appointmentsLabel}
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href={settingsHref} className="w-full flex items-center">
+                      <Settings className="mr-2 size-4" />
+                      Profile Settings
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout} disabled={loggingOut}>
+                  <LogOut className="mr-2 size-4" />
+                  {loggingOut ? "Logging out..." : "Logout"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+
+            </DropdownMenu>
           ) : (
             <Link
               href={AUTH_ROUTES.signIn}
@@ -196,12 +266,50 @@ export default function Header() {
                 />
               ) : session?.user ? (
                 <>
+                  <div className="flex items-center gap-3 px-3.5 py-2">
+                    <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-sm font-bold text-on-primary shadow-avatar">
+                      {session.user.image ? (
+                        <img
+                          src={session.user.image}
+                          alt={userName}
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        userName.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="truncate text-sm font-semibold text-heading leading-tight">
+                        {userName}
+                      </span>
+                      <span className="text-xs text-muted-foreground truncate">
+                        {session.user.email}
+                      </span>
+                    </div>
+                    <span className="ml-auto shrink-0 rounded-full border border-brand-border bg-brand-soft px-2 py-0.5 text-[10px] font-semibold text-brand">
+                      {roleLabel}
+                    </span>
+                  </div>
                   <Link
                     href={dashboardHref}
-                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-border bg-brand-soft px-3.5 py-2.5 text-sm font-semibold text-brand transition-colors hover:bg-brand-border/40"
+                    className="inline-flex items-center gap-2 rounded-lg border border-brand-border bg-brand-soft px-3.5 py-2.5 text-sm font-semibold text-brand transition-colors hover:bg-brand-border/40"
                   >
                     <LayoutDashboard className="size-4" />
                     Dashboard
+                  </Link>
+                  <Link
+                    href={appointmentsHref}
+                    className="inline-flex items-center gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface-subtle hover:text-heading"
+                  >
+                    <CalendarDays className="size-4" />
+                    {appointmentsLabel}
+                  </Link>
+                  <Link
+                    href={settingsHref}
+                    className="inline-flex items-center gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface-subtle hover:text-heading"
+                  >
+                    <Settings className="size-4" />
+                    Profile Settings
                   </Link>
                   <button
                     type="button"

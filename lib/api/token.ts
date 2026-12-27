@@ -29,17 +29,18 @@ export const getToken = async () => {
 
 export const authFetch = async (api: string, options?: AuthFetchOptions) => {
   const token = await getToken();
+  console.log("authFetch token",token)
   const res = await fetch(api, {
     method: options?.method,
     headers: {
       ...options?.headers,
       /*  send token to the backend as authorization*/
 
-      //   authorization:`Bearer ${token}`,
+        // authorization:`Bearer ${token}`,
     },
     body: options?.body,
   })
-  console.log(res)
+  // console.log(res)
   if (!res.ok) {
     throw new Error(`Request failed (${res.status} ${res.statusText})`);
   }

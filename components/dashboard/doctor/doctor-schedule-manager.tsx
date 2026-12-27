@@ -70,6 +70,16 @@ function isDateBlocked(isoDate: string, blockedDates: BlockedDateRange[]) {
   )
 }
 
+function hospitalOptionLabel(hospital: DoctorHospital) {
+  const name = hospital.name || "Unnamed Hospital"
+  const chamber = hospital.chamber ? ` — ${hospital.chamber}` : ""
+  const price =
+    hospital.price === "" || hospital.price === undefined
+      ? ""
+      : ` — In-person ${hospital.price}`
+  return `${name}${chamber}${price}`
+}
+
 function generateSlotsForRanges(
   ranges: TimeRange[],
   durationMinutes: number,
@@ -551,7 +561,7 @@ export default function DoctorScheduleManager({
                             )
                           : undefined
                         return hospital?.name
-                          ? `${r.start} – ${r.end} (${hospital.name})`
+                          ? `${r.start} – ${r.end} (${hospitalOptionLabel(hospital)})`
                           : `${r.start} – ${r.end}`
                       })
                       .join(" · ")
@@ -659,10 +669,7 @@ export default function DoctorScheduleManager({
                                 <option value="">Select hospital / chamber</option>
                                 {settings.hospitals.map((hospital) => (
                                   <option key={hospital.id} value={hospital.id}>
-                                    {hospital.name || "Unnamed Hospital"}
-                                    {hospital.chamber
-                                      ? ` — ${hospital.chamber}`
-                                      : ""}
+                                    {hospitalOptionLabel(hospital)}
                                   </option>
                                 ))}
                               </select>

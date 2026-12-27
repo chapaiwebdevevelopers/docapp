@@ -48,6 +48,7 @@ export const doctorSettings = async (data: DoctorAppointmentSettings) => {
   if (session.user.role !== "doctor") {
     throw new Error("Forbidden: doctors only")
   }
+  console.log(data)
 
   // Always take userId from the server session — never trust client userId
   return actionMethod("PATCH", "/doctor/settings", {

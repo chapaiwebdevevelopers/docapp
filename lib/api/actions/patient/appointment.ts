@@ -6,7 +6,7 @@ export const patientAppoinment = async (
   patientId?: string,
   orderId?: string,
   doctorId?: string
-): Promise<PendingBookingPayload> => {
+): Promise<PendingBookingPayload | PendingBookingPayload[]> => {
 
   const params = new URLSearchParams();
 
@@ -14,7 +14,10 @@ export const patientAppoinment = async (
   if (orderId) params.append("orderId", orderId);
   if (doctorId) params.append("doctorId", doctorId);
 
-  return await actionMethod<undefined, PendingBookingPayload>(
+  return await actionMethod<
+    undefined,
+    PendingBookingPayload | PendingBookingPayload[]
+  >(
     "GET",
     `/booking?${params.toString()}`
   );

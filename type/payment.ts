@@ -9,19 +9,22 @@ export type PaymentVisitType =
 export interface PaymentCheckoutSummary {
   status: AppointmentStatus
   doctorId: string
+  patientId: string
   date: string
   slot: string
+  endTime: string
   visitType: PaymentVisitType
   isFollowUp: boolean
   previousVisitDate?: string
   hospitalId?: string
   hospitalName?: string
-  room?: string
-  meetingApp?: string
-  reason?: string
-  fee: number
+  hospitalLocation?: string
+  chamber?: string
+  reason: string
+  consultationFee: number
   platformFee: number
-  total: number
+  totalAmount: number
+  instruction: string
 }
 
 export interface StripeCheckoutPayload extends PaymentCheckoutSummary {

@@ -25,7 +25,8 @@ import {
   PAYMENT_VISIT_TYPE_LABELS,
 } from "@/const/payment"
 import type { DoctorDirectoryItem } from "@/type/doctors"
-import type { PaymentCheckoutSummary, StripeCheckoutPayload } from "@/type/payment"
+import type { PaymentCheckoutSummary } from "@/type/payment"
+import { apiPaymentUpdate } from "@/lib/api/actions/public/payment"
 
 interface StripePaymentFormProps {
   summary: PaymentCheckoutSummary
@@ -59,18 +60,17 @@ export default function StripePaymentForm({
       const origin =
         typeof window !== "undefined" ? window.location.origin : ""
 
-      const payload: StripeCheckoutPayload = {
-        ...summary,
-        status: "pending",
-        patientId: "", // TODO: set from authenticated session
-        patientName: undefined,
-        patientEmail: undefined,
-        currency: PAYMENT_CURRENCY,
-        successUrl: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${origin}${currentPaymentPath}`,
+      const payload: PaymentCheckoutSummary = {
+        ...summary
+        
+       
       }
       console.log("Stripe Checkout Payload:", payload)
-
+      const successUpdate = await apiPaymentUpdate(payload)
+      console.log("isUpdate",successUpdate)
+      if (successUpdate?.success && successUpdate.url) {
+        window.location.assign(successUpdate.url)
+      }
       // TODO: Implement this endpoint on your Express backend:
       // POST `${server}${PAYMENT_ENDPOINTS.createCheckoutSession}`
       // 1. Verify authenticated user & role (patient or admin).

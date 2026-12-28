@@ -27,11 +27,11 @@ export interface PaymentCheckoutSummary {
   instruction: string
 }
 
-export interface StripeCheckoutPayload extends PaymentCheckoutSummary {
-  patientId: string
-  patientName?: string
-  patientEmail?: string
-  currency: string
-  successUrl: string
-  cancelUrl: string
-}
+// export interface StripeCheckoutPayload extends PaymentCheckoutSummary {
+//   patientId: string
+//   patientName?: string
+//   patientEmail?: string
+//   currency: string
+//   successUrl: string
+//   cancelUrl: string
+// }

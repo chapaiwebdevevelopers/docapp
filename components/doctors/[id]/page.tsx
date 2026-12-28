@@ -437,7 +437,7 @@ export default function DoctorBookingPage({
         status: APPOINTMENT_STATUS.PENDING,
         instruction: settings?.bookingInstructions ?? "",
       }
-      const pendingBooking = await createPendingBooking(payload) as {acknowledged:boolean,insertedId:string}
+      const pendingBooking = await createPendingBooking(payload) as {acknowledged:boolean,insertedId:string,bookingId:string}
       // TODO: On your backend (POST /bookings), re-verify the patient's last
       // completed visit date against `followUpEligibilityDays` before saving
       // the appointment with status: "pending".
@@ -446,29 +446,10 @@ export default function DoctorBookingPage({
       if(pendingBooking.acknowledged){
         toast.success("Your booking is created successfully.");
       }
-      const params = new URLSearchParams({
-        status: payload.status,
-        userId: payload.patientId,
-        doctorId: payload.doctorId,
-        date: payload.date,
-        slot: payload.slot,
-        visitType: payload.visitType,
-        fee: String(payload.consultationFee),
-        platformFee: String(payload.platformFee),
-        total: String(payload.totalAmount),
-      })
-      if (payload.isFollowUp) {
-        params.set("isFollowUp", "true")
-        if (payload.previousVisitDate) {
-          params.set("previousVisitDate", payload.previousVisitDate)
-        }
-      }
-      if (payload.hospitalId) params.set("hospitalId", payload.hospitalId)
-      if (payload.hospitalName) params.set("hospital", payload.hospitalName)
-      if (payload.chamber) params.set("room", payload.chamber)
-      if (payload.reason) params.set("reason", payload.reason)
+     
+ 
 
-      router.push(`/payment?${params.toString()}`)
+      router.push(`/payment?orderId=${pendingBooking.insertedId.toString()}`)
     } catch (error) {
       toast.error(
         error instanceof Error

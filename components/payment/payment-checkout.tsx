@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   ArrowLeft,
   Building2,
@@ -75,7 +75,10 @@ export default function PaymentCheckout({
   const router = useRouter()
   const { data: session, isPending: sessionLoading } = useSession()
   const [submitting, setSubmitting] = React.useState(false)
+const searchParams = useSearchParams();
 
+const orderId = searchParams.get("orderId");
+console.log("orderId",orderId)
   const role = session?.user?.role
   const isAuthorizedRole = role === "patient" || role === "admin"
   const isOnlineVisit =
@@ -112,7 +115,7 @@ export default function PaymentCheckout({
     try {
       const origin =
         typeof window !== "undefined" ? window.location.origin : ""
-
+      console.log("orgin",origin)
       const payload: StripeCheckoutPayload = {
         ...summary,
         status: APPOINTMENT_STATUS.PENDING,
@@ -123,7 +126,7 @@ export default function PaymentCheckout({
         successUrl: `${origin}/payment/success?session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${origin}${currentPaymentPath}`,
       }
-
+      console.log(payload)
       // TODO: Implement this endpoint on your Express backend:
       // POST `${server}${PAYMENT_ENDPOINTS.createCheckoutSession}`
       // 1. Verify authenticated user & role (patient or admin).
@@ -134,11 +137,11 @@ export default function PaymentCheckout({
       // 6. On Stripe webhook (`checkout.session.completed`), update status to "paid".
       //
       // Example:
-      // const response = await fetch(`${server}${PAYMENT_ENDPOINTS.createCheckoutSession}`, {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(payload),
-      // })
+      const response = await fetch(`http://localhost:5000/create-checkout-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
       // if (!response.ok) throw new Error("Failed to start Stripe checkout.")
       // const data = (await response.json()) as { url?: string }
       // if (!data.url) throw new Error("Missing Stripe checkout URL.")

@@ -21,6 +21,7 @@ export default async function PatientAppointment() {
         appointments = Array.isArray(result)
           ? result
           : result?.data ?? [];
+          console.log(result)
     } catch (err) {
         error = err instanceof Error ? err.message : "Failed to load appointments.";
     }

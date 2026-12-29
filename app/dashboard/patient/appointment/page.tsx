@@ -4,6 +4,7 @@ import { getSession } from '@/lib/api/token';
 import type { PendingBookingPayload } from '@/type/public/pendingorder';
 import { Calendar, Clock, MapPin, Building2, Stethoscope, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 import PatientAppointmentJoinButton from '@/components/dashboard/patient-appointment-join-button';
+import PatientAppointmentCancelButton from '@/components/dashboard/patient-appointment-cancel-button';
 import { getPublicDoctorSettings } from '@/lib/api/public/doctorDetails';
 
 function formatMoney(amount: number | undefined) {
@@ -94,6 +95,7 @@ export default async function PatientAppointment() {
                         const paymentStatus = appt.paymentStatus?.trim() ?? "";
                         const isPaymentPending = paymentStatus.toLowerCase() === "pending";
                         const isPaymentPaid = paymentStatus.toLowerCase() === "paid";
+                        const isAppointmentPending = appt.status?.trim().toLowerCase() === "pending";
                         const statusColor =
                             appt.status === "approved" || appt.status === "completed"
                                 ? "bg-success-soft text-success border-success-border"
@@ -191,6 +193,11 @@ export default async function PatientAppointment() {
                                         </span>
                                     </span>
                                     <div className="ml-auto flex items-center gap-2">
+                                        {isAppointmentPending && appt._id ? (
+                                            <PatientAppointmentCancelButton
+                                                appointmentId={appt._id}
+                                            />
+                                        ) : null}
                                         {isPaymentPending && appt._id ? (
                                             <Link
                                                 href={`/payment?orderId=${encodeURIComponent(appt._id)}`}
@@ -203,6 +210,8 @@ export default async function PatientAppointment() {
                                             <PatientAppointmentJoinButton
                                                 appointmentDate={appt.date}
                                                 appointmentTime={appt.slot}
+                                                appointmentEndTime={appt.endTime}
+                                                visitType={appt.visitType}
                                                 bufferBeforeMinutes={
                                                     joinBufferByDoctor.get(appt.doctorId) ?? null
                                                 }

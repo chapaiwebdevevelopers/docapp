@@ -14,6 +14,7 @@ function ThemeProvider({
       enableSystem
       disableTransitionOnChange
       {...props}
+      enableColorScheme={false}
     >
       <ThemeHotkey />
       {children}

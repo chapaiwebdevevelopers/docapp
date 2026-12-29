@@ -88,7 +88,7 @@ export default async function DoctorAppointmentsPage() {
           </div>
           <h3 className="font-heading text-lg font-bold text-heading">No paid appointments found</h3>
           <p className="mt-1 max-w-sm text-sm text-body">
-            You have no appointments with payment status "paid" yet.
+            You have no appointments with payment status paid yet.
           </p>
         </div>
       ) : (

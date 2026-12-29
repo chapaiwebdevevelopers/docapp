@@ -173,23 +173,23 @@ export default function Header() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href={dashboardHref} className="w-full flex items-center">
-                      <LayoutDashboard className="mr-2 size-4" />
-                      Dashboard
-                    </Link>
+                  <DropdownMenuItem
+                    render={<Link href={dashboardHref} className="w-full" />}
+                  >
+                    <LayoutDashboard className="mr-2 size-4" />
+                    Dashboard
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={appointmentsHref} className="w-full flex items-center">
-                      <CalendarDays className="mr-2 size-4" />
-                      {appointmentsLabel}
-                    </Link>
+                  <DropdownMenuItem
+                    render={<Link href={appointmentsHref} className="w-full" />}
+                  >
+                    <CalendarDays className="mr-2 size-4" />
+                    {appointmentsLabel}
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href={settingsHref} className="w-full flex items-center">
-                      <Settings className="mr-2 size-4" />
-                      Profile Settings
-                    </Link>
+                  <DropdownMenuItem
+                    render={<Link href={settingsHref} className="w-full" />}
+                  >
+                    <Settings className="mr-2 size-4" />
+                    Profile Settings
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />

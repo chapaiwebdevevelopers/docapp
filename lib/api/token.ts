@@ -8,7 +8,6 @@ type AuthFetchOptions = {
   body?: string;
 };
 
-
 // Get session from the frontend and send it to backend by headers 
 export const getSession = async () => {
   const session = await auth.api.getSession({
@@ -23,13 +22,11 @@ export const getToken = async () => {
     redirect("/unauthorized")
   }
   return session.session.token
-
 }
 
 
 export const authFetch = async (api: string, options?: AuthFetchOptions) => {
   const token = await getToken();
-  console.log("authFetch token",token)
   const res = await fetch(api, {
     method: options?.method,
     headers: {
@@ -47,3 +44,5 @@ export const authFetch = async (api: string, options?: AuthFetchOptions) => {
 
   return await res.json();
 }
+
+

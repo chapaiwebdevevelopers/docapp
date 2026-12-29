@@ -135,7 +135,7 @@ export default async function PatientDashboard() {
                                             <div className="flex items-start gap-2">
                                                 <FileText className="size-4 text-brand shrink-0 mt-0.5" />
                                                 <div>
-                                                    <span className="font-semibold text-heading">Doctor's Instructions: </span>
+                                                    <span className="font-semibold text-heading">Doctors Instructions: </span>
                                                     <span className="text-body">{nextAppointment.instruction}</span>
                                                 </div>
                                             </div>

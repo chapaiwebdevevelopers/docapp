@@ -27,6 +27,53 @@ export interface PaymentCheckoutSummary {
   instruction: string
 }
 
+export interface PaymentInvoice {
+  invoiceNumber: string
+  invoiceDate: string | null
+  orderNumber: string
+  paymentDate: string | null
+  patient: {
+    id: string
+    name: string
+    phone: string
+    email: string
+    gender: string
+    address: string
+  }
+  doctor: {
+    id: string
+    name: string
+    credentials: string
+    specialty: string
+  }
+  appointment: {
+    id: string
+    date: string
+    slot: string
+    endTime: string
+    visitType: string
+    hospital: string
+    location: string
+    room: string
+  }
+  charges: {
+    consultationFee: number
+    platformFee: number
+    serviceCharge: number
+    discount: number
+    totalAmount: number
+    amountPaid: number
+    dueAmount: number
+  }
+  payment: {
+    method: string
+    status: string
+    paymentIntentId: string | null
+    transactionId: string
+    currency: string
+  }
+}
+
 // export interface StripeCheckoutPayload extends PaymentCheckoutSummary {
 //   patientId: string
 //   patientName?: string

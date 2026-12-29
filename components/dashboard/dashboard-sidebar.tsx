@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import {
   CalendarCheck2,
   CalendarClock,
+  CreditCard,
   FileText,
   Home,
   LayoutDashboard,
@@ -34,6 +35,7 @@ const navIcons: Record<
 > = {
   dashboard: LayoutDashboard,
   appointments: CalendarCheck2,
+  payments: CreditCard,
   schedule: CalendarClock,
   setup: SlidersHorizontal,
   patients: Users,

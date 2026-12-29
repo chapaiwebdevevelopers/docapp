@@ -5,6 +5,7 @@ export type DashboardRole = UserRole
 export type DashboardNavIconKey =
   | "dashboard"
   | "appointments"
+  | "payments"
   | "schedule"
   | "setup"
   | "patients"

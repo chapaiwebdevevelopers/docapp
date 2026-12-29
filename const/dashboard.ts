@@ -60,20 +60,20 @@ export const DASHBOARD_NAV_ITEMS: Record<
       icon: "doctors",
     },
     {
-      href: "/dashboard/patient/records",
-      label: "Medical Records",
-      icon: "records",
+      href: "/dashboard/patient/payment",
+      label: "My Payments",
+      icon: "payments",
     },
-    {
-      href: "/dashboard/patient/profile",
-      label: "Profile",
-      icon: "profile",
-    },
-    {
-      href: "/dashboard/patient/settings",
-      label: "Settings",
-      icon: "settings",
-    },
+    // {
+    //   href: "/dashboard/patient/profile",
+    //   label: "Profile",
+    //   icon: "profile",
+    // },
+    // {
+    //   href: "/dashboard/patient/settings",
+    //   label: "Settings",
+    //   icon: "settings",
+    // },
   ],
   admin: [
     {

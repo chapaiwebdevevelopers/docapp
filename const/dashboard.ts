@@ -12,7 +12,7 @@ export const DASHBOARD_NAV_ITEMS: Record<
       exact: true,
     },
     {
-      href: "/dashboard/doctor/myappointments",
+      href: "/dashboard/doctor/appointments",
       label: "My Appointment",
       icon: "appointments",
     },
@@ -27,7 +27,7 @@ export const DASHBOARD_NAV_ITEMS: Record<
       icon: "setup",
     },
     {
-      href: "/dashboard/doctor/mypatients",
+      href: "/dashboard/doctor/patients",
       label: "My Patients",
       icon: "patients",
     },

@@ -1,6 +1,5 @@
 export const APPOINTMENT_STATUSES = [
   "pending",
-  "paid",
   "approved",
   "completed",
   "cancelled",
@@ -11,7 +10,6 @@ export const APPOINTMENT_STATUSES = [
 
 export const APPOINTMENT_STATUS = {
   PENDING: "pending",
-  PAID: "paid",
   APPROVED: "approved",
   COMPLETED: "completed",
   CANCELLED: "cancelled",

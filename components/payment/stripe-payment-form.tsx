@@ -26,7 +26,7 @@ import {
 } from "@/const/payment"
 import type { DoctorDirectoryItem } from "@/type/doctors"
 import type { PaymentCheckoutSummary } from "@/type/payment"
-import { apiPaymentUpdate } from "@/lib/api/actions/public/payment"
+import { apiPaymentUpdate } from "@/lib/api/actions/public/paymentUpdate"
 
 interface StripePaymentFormProps {
   summary: PaymentCheckoutSummary

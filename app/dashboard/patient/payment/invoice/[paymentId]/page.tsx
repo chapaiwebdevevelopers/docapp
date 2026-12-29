@@ -10,9 +10,10 @@ import {
   UserRound,
 } from "lucide-react"
 import { getSession } from "@/lib/api/token"
-import { getPatientPaymentInvoice } from "@/lib/api/actions/public/patientpayment"
+// import { getPatientPaymentInvoice } from "@/lib/api/actions/public/patientpayment"
 import type { PaymentInvoice } from "@/type/payment"
 import PrintButton from "@/components/dashboard/patient/print-button"
+import { getPatientPaymentInvoice } from "@/lib/api/actions/patient/invoice"
 
 function formatAmount(amount: number) {
   return `৳${new Intl.NumberFormat("en-BD", {

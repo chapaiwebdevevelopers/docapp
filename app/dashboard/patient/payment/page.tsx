@@ -1,6 +1,6 @@
 import React from 'react';
 import DashboardPageHeader from '@/components/dashboard/shared/dashboard-page-header';
-import { getPaymentInfo } from '@/lib/api/actions/public/patientpayment';
+import { getPaymentInfo } from '@/lib/api/actions/public/getPayment';
 import { getSession } from '@/lib/api/token';
 import { buttonVariants } from '@/components/ui/button';
 import { FileDown } from 'lucide-react';

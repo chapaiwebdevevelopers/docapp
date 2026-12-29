@@ -18,6 +18,7 @@ export interface ComputedSlot {
 }
 
 export interface PendingBookingPayload {
+  _id?: string
   doctorId: string
   patientId: string
   date: string
@@ -38,6 +39,8 @@ export interface PendingBookingPayload {
   totalAmount: number
   status: AppointmentStatus
   instruction:string
+  paymentMethod?: string
+  paymentStatus?: string
 }
 
 export interface DoctorBookingPageProps {

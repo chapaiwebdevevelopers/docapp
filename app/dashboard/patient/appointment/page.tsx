@@ -3,6 +3,15 @@ import { patientAppoinment } from '@/lib/api/actions/patient/appointment';
 import { getSession } from '@/lib/api/token';
 import type { PendingBookingPayload } from '@/type/public/pendingorder';
 import { Calendar, Clock, MapPin, Building2, Stethoscope, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+import PatientAppointmentJoinButton from '@/components/dashboard/patient-appointment-join-button';
+import { getPublicDoctorSettings } from '@/lib/api/public/doctorDetails';
+
+function formatMoney(amount: number | undefined) {
+    return new Intl.NumberFormat("en-BD", {
+        style: "currency",
+        currency: "BDT",
+    }).format(Number.isFinite(amount) ? amount ?? 0 : 0);
+}
 
 export default async function PatientAppointment() {
     const session = await getSession();
@@ -25,6 +34,27 @@ export default async function PatientAppointment() {
     } catch (err) {
         error = err instanceof Error ? err.message : "Failed to load appointments.";
     }
+
+    const paidDoctorIds = [
+        ...new Set(
+            appointments
+                .filter((appt) => appt.paymentStatus?.trim().toLowerCase() === "paid")
+                .map((appt) => appt.doctorId)
+                .filter(Boolean)
+        ),
+    ];
+    const joinBufferEntries = await Promise.all(
+        paidDoctorIds.map(async (doctorId) => {
+            const settings = await getPublicDoctorSettings(doctorId);
+            return [
+                doctorId,
+                typeof settings?.bufferBeforeMinutes === "number"
+                    ? settings.bufferBeforeMinutes
+                    : null,
+            ] as const;
+        })
+    );
+    const joinBufferByDoctor = new Map(joinBufferEntries);
 
     return (
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -61,6 +91,9 @@ export default async function PatientAppointment() {
             ) : (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {appointments.map((appt, idx) => {
+                        const paymentStatus = appt.paymentStatus?.trim() ?? "";
+                        const isPaymentPending = paymentStatus.toLowerCase() === "pending";
+                        const isPaymentPaid = paymentStatus.toLowerCase() === "paid";
                         const statusColor =
                             appt.status === "approved" || appt.status === "completed"
                                 ? "bg-success-soft text-success border-success-border"
@@ -74,7 +107,7 @@ export default async function PatientAppointment() {
 
                         return (
                             <div
-                                key={idx}
+                                key={appt._id ?? idx}
                                 className="group flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-xs transition-all hover:border-brand/40 hover:shadow-md"
                             >
                                 <div className="space-y-4">
@@ -141,11 +174,41 @@ export default async function PatientAppointment() {
                                 </div>
 
                                 {/* Footer / Fees */}
-                                <div className="mt-6 flex items-center justify-between border-t border-border pt-4 text-xs">
-                                    <span className="text-caption font-medium">Total Amount</span>
-                                    <span className="font-heading text-base font-bold text-heading">
-                                        ${appt.totalAmount ?? appt.consultationFee ?? 0}
+                                <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-4 text-xs">
+                                    <span className="font-semibold capitalize text-heading">
+                                        {appt.paymentMethod?.trim() || "—"}
                                     </span>
+                                    <span className="text-caption">
+                                        Payment:{" "}
+                                        <span className="font-semibold capitalize text-heading">
+                                            {paymentStatus || "Unknown"}
+                                        </span>
+                                    </span>
+                                    <span className="font-medium text-caption">
+                                        Total Amount:{" "}
+                                        <span className="font-heading text-base font-bold text-heading">
+                                            {formatMoney(appt.totalAmount ?? appt.consultationFee)}
+                                        </span>
+                                    </span>
+                                    <div className="ml-auto flex items-center gap-2">
+                                        {isPaymentPending && appt._id ? (
+                                            <Link
+                                                href={`/payment?orderId=${encodeURIComponent(appt._id)}`}
+                                                className="inline-flex items-center justify-center rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90"
+                                            >
+                                                Pay
+                                            </Link>
+                                        ) : null}
+                                        {isPaymentPaid ? (
+                                            <PatientAppointmentJoinButton
+                                                appointmentDate={appt.date}
+                                                appointmentTime={appt.slot}
+                                                bufferBeforeMinutes={
+                                                    joinBufferByDoctor.get(appt.doctorId) ?? null
+                                                }
+                                            />
+                                        ) : null}
+                                    </div>
                                 </div>
                             </div>
                         );

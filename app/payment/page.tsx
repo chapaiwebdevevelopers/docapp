@@ -32,7 +32,7 @@ export default async function PaymentPage({
       <div className="min-h-screen flex flex-col items-center justify-center p-6">
         <div className="max-w-md w-full text-center space-y-4">
           <h1 className="font-heading text-2xl font-bold text-heading">
-            You order didn't create.
+            You order didnt create.
           </h1>
           <p className="text-sm text-body">Please try again to book.</p>
         </div>
@@ -50,7 +50,7 @@ export default async function PaymentPage({
       <div className="min-h-screen flex flex-col items-center justify-center p-6">
         <div className="max-w-md w-full text-center space-y-4">
           <h1 className="font-heading text-2xl font-bold text-heading">
-            You order didn't create.
+            You order didnt create.
           </h1>
           <p className="text-sm text-body">Please try again to book.</p>
         </div>

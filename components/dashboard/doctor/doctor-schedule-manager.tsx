@@ -67,6 +67,20 @@ function rangesOverlap(first: TimeRange, second: TimeRange) {
   )
 }
 
+function hasShiftProblem(ranges: TimeRange[]) {
+  return (
+    ranges.some((range) => !isValidTimeRange(range)) ||
+    ranges.some(
+      (range, index) =>
+        isValidTimeRange(range) &&
+        ranges.slice(index + 1).some(
+          (otherRange) =>
+            isValidTimeRange(otherRange) && rangesOverlap(range, otherRange)
+        )
+    )
+  )
+}
+
 function formatMinutes(total: number) {
   const hours = Math.floor(total / 60)
   const minutes = total % 60
@@ -498,13 +512,7 @@ export default function DoctorScheduleManager({
         toast.error(DOCTOR_SCHEDULE_COPY.toastInvalidShiftTime)
         return
       }
-      if (
-        day.ranges.some((range, index) =>
-          day.ranges
-            .slice(index + 1)
-            .some((otherRange) => rangesOverlap(range, otherRange))
-        )
-      ) {
+      if (hasShiftProblem(day.ranges)) {
         toast.error(DOCTOR_SCHEDULE_COPY.toastShiftOverlap)
         return
       }
@@ -638,6 +646,7 @@ export default function DoctorScheduleManager({
           <div className="space-y-2.5">
             {weeklyAvailability.map((item) => {
               const isExpanded = expandedDay === item.day
+              const dayHasShiftProblem = hasShiftProblem(item.ranges)
               const summaryText =
                 item.active && item.ranges.length > 0
                   ? item.ranges
@@ -658,10 +667,12 @@ export default function DoctorScheduleManager({
                 <div
                   key={item.day}
                   className={cn(
-                    "overflow-hidden rounded-xl border border-border transition-colors",
-                    item.active
-                      ? "bg-surface-subtle/60"
-                      : "bg-surface opacity-70"
+                    "overflow-hidden rounded-xl border transition-colors",
+                    dayHasShiftProblem
+                      ? "border-danger-border bg-danger-soft/60"
+                      : item.active
+                        ? "border-border bg-surface-subtle/60"
+                        : "border-border bg-surface opacity-70"
                   )}
                 >
                   <div className="flex items-center justify-between gap-3 p-3">

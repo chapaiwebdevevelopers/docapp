@@ -15,6 +15,16 @@ export default async function PaymentSuccessPage({
     ? params.session_id[0]
     : params.session_id
 
+
+    await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/stripe/webhook`, {
+    method: 'POST',
+    headers: {
+      'Content-Type':  'application/json',
+    },
+    body: JSON.stringify({
+      sessionId
+    }),
+  })
   return (
     <main className="flex min-h-screen items-center justify-center bg-page px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-card">

@@ -47,6 +47,26 @@ function parseMinutes(time: string) {
   return hours * 60 + minutes
 }
 
+function isValidTimeRange(range: TimeRange) {
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+  const startMinutes = parseMinutes(range.start)
+  const endMinutes = parseMinutes(range.end)
+  return (
+    timePattern.test(range.start) &&
+    timePattern.test(range.end) &&
+    startMinutes < 1440 &&
+    endMinutes < 1440 &&
+    endMinutes > startMinutes
+  )
+}
+
+function rangesOverlap(first: TimeRange, second: TimeRange) {
+  return (
+    parseMinutes(first.start) < parseMinutes(second.end) &&
+    parseMinutes(first.end) > parseMinutes(second.start)
+  )
+}
+
 function formatMinutes(total: number) {
   const hours = Math.floor(total / 60)
   const minutes = total % 60
@@ -238,6 +258,28 @@ export default function DoctorScheduleManager({
     field: keyof TimeRange,
     value: string
   ) {
+    if (field === "start" || field === "end") {
+      const dayAvailability = weeklyAvailability.find(
+        (item) => item.day === day
+      )
+      const currentRange = dayAvailability?.ranges[index]
+      if (currentRange) {
+        const nextRange = { ...currentRange, [field]: value }
+        if (
+          isValidTimeRange(nextRange) &&
+          dayAvailability.ranges.some(
+            (range, rangeIndex) =>
+              rangeIndex !== index &&
+              isValidTimeRange(range) &&
+              rangesOverlap(nextRange, range)
+          )
+        ) {
+          toast.error(DOCTOR_SCHEDULE_COPY.toastShiftOverlap)
+          return
+        }
+      }
+    }
+
     setWeeklyAvailability((prev) =>
       prev.map((item) => {
         if (item.day !== day) return item
@@ -253,13 +295,41 @@ export default function DoctorScheduleManager({
   }
 
   function handleAddRange(day: DayOfWeek) {
+    const dayAvailability = weeklyAvailability.find((item) => item.day === day)
+    if (!dayAvailability) return
+
+    if (dayAvailability.ranges.some((range) => !isValidTimeRange(range))) {
+      toast.error(DOCTOR_SCHEDULE_COPY.toastInvalidShiftTime)
+      return
+    }
+
+    let nextRange: TimeRange
+    if (dayAvailability.ranges.length === 0) {
+      nextRange = { ...DEFAULT_NEW_SHIFT }
+    } else {
+      const latestEnd = Math.max(
+        ...dayAvailability.ranges.map((range) => parseMinutes(range.end))
+      )
+      const shiftDuration =
+        parseMinutes(DEFAULT_NEW_SHIFT.end) -
+        parseMinutes(DEFAULT_NEW_SHIFT.start)
+      if (latestEnd + shiftDuration > 1439) {
+        toast.error(DOCTOR_SCHEDULE_COPY.toastNoRoomForShift)
+        return
+      }
+      nextRange = {
+        start: formatMinutes(latestEnd),
+        end: formatMinutes(latestEnd + shiftDuration),
+      }
+    }
+
     setWeeklyAvailability((prev) =>
       prev.map((item) =>
         item.day === day
           ? {
             ...item,
             active: true,
-            ranges: [...item.ranges, { start: "14:00", end: "17:00" }],
+            ranges: [...item.ranges, nextRange],
           }
           : item
       )
@@ -422,6 +492,23 @@ export default function DoctorScheduleManager({
 
   async function handleSaveSchedule() {
     let nextBlockedDates = blockedDates
+
+    for (const day of weeklyAvailability) {
+      if (day.ranges.some((range) => !isValidTimeRange(range))) {
+        toast.error(DOCTOR_SCHEDULE_COPY.toastInvalidShiftTime)
+        return
+      }
+      if (
+        day.ranges.some((range, index) =>
+          day.ranges
+            .slice(index + 1)
+            .some((otherRange) => rangesOverlap(range, otherRange))
+        )
+      ) {
+        toast.error(DOCTOR_SCHEDULE_COPY.toastShiftOverlap)
+        return
+      }
+    }
 
     // Also include a filled From/To range even if the user clicked "Save schedule" directly
     if (blockFrom && blockTo) {

@@ -42,6 +42,11 @@ export const DOCTOR_SCHEDULE_COPY = {
   toastScheduleSaved: "Schedule saved successfully",
   toastCopiedMonday: "Copied Monday shifts to Tuesday–Friday",
   toastInvalidRange: "Please select a valid start and end date",
+  toastInvalidShiftTime:
+    "Each shift must have a valid end time after its start time",
+  toastShiftOverlap:
+    "Shifts cannot overlap. Choose a time outside the other shifts.",
+  toastNoRoomForShift: "No room remains for another 3-hour shift today.",
   toastRangeBlocked: "Date range blocked",
   toastBlockRemoved: "Blocked date range removed",
 } as const

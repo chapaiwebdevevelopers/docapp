@@ -1,6 +1,6 @@
 import React from 'react';
 import DashboardPageHeader from '@/components/dashboard/shared/dashboard-page-header';
-import { getPaymentInfo } from '@/lib/api/actions/public/getPayment';
+import { getPaymentInfo } from '@/lib/api/actions/public/getPatdocPayment';
 import { getSession } from '@/lib/api/token';
 import { buttonVariants } from '@/components/ui/button';
 import { FileDown } from 'lucide-react';
@@ -33,7 +33,11 @@ const PatientPaymentDashboard = async () => {
         return <div className="p-8 text-center">Please login to view your payments.</div>;
     }
 
-    const paymentsInfo = await getPaymentInfo(session.user.id) as PaymentInfo[];
+    const paymentResult = await getPaymentInfo(session.user.id);
+    const paymentData = (paymentResult as { data?: unknown } | null)?.data;
+    const paymentsInfo = Array.isArray(paymentData)
+        ? paymentData as PaymentInfo[]
+        : [];
 
     return (
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 flex flex-col gap-6">

@@ -1,6 +1,13 @@
-import { actionMethod } from "../../actionmethod"
+// If see anything wrong please let me know. I will fix it.
 
-export const getPaymentInfo = async(query:string): Promise<unknown>=>{
-    const data = await actionMethod("GET",`/payments?patientId=${query}`)
-    return data;
-}
+
+
+// import { actionMethod } from "../../actionmethod"
+
+// export const getPaymentInfo = async(query:string): Promise<unknown>=>{
+//     const data = await actionMethod("GET",`/payments?patientId=${query}`)
+//     return data;
+// }
+
+
+

@@ -45,4 +45,11 @@ export const authFetch = async (api: string, options?: AuthFetchOptions) => {
   return await res.json();
 }
 
+export const requireRole = async(role:string)=>{
+  const session = await getSession()
+  if(!session || session.user.role !== role){
+    redirect("/unauthorized")
+  }
+  return session
+}
 

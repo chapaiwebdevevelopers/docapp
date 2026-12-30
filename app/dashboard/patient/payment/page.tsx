@@ -16,6 +16,77 @@ interface PaymentInfo {
     orderId: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readString(value: unknown) {
+    return typeof value === "string" ? value : undefined;
+}
+
+function normalizePayment(value: unknown): PaymentInfo | null {
+    if (!isRecord(value)) return null;
+
+    const doctor = isRecord(value.doctor) ? value.doctor : undefined;
+    const payment = isRecord(value.payment) ? value.payment : undefined;
+    const charges = isRecord(value.charges) ? value.charges : undefined;
+    const id = readString(value._id) ?? readString(value.id);
+    if (!id) return null;
+
+    const rawAmount =
+        value.amount ??
+        value.totalAmount ??
+        charges?.totalAmount ??
+        charges?.amountPaid;
+    const parsedAmount =
+        typeof rawAmount === "number"
+            ? rawAmount
+            : typeof rawAmount === "string"
+              ? Number(rawAmount)
+              : NaN;
+
+    return {
+        _id: id,
+        date:
+            readString(value.date) ??
+            readString(value.invoiceDate) ??
+            readString(value.paymentDate) ??
+            "",
+        doctorName:
+            readString(value.doctorName) ??
+            readString(doctor?.name) ??
+            "N/A",
+        specialty:
+            readString(value.specialty) ??
+            readString(doctor?.specialty) ??
+            readString(doctor?.speciality) ??
+            "N/A",
+        amount: Number.isFinite(parsedAmount) ? parsedAmount : null,
+        status:
+            readString(value.status) ??
+            readString(value.paymentStatus) ??
+            readString(payment?.status) ??
+            "Unknown",
+        orderId:
+            readString(value.orderId) ??
+            readString(value.orderNumber) ??
+            readString(value.bookingId) ??
+            id,
+    };
+}
+
+function extractPayments(result: unknown): PaymentInfo[] {
+    const rows = Array.isArray(result)
+        ? result
+        : isRecord(result) && Array.isArray(result.data)
+          ? result.data
+          : [];
+
+    return rows
+        .map(normalizePayment)
+        .filter((payment): payment is PaymentInfo => payment !== null);
+}
+
 function formatAmount(amount: number | null | undefined) {
     if (typeof amount !== "number" || !Number.isFinite(amount)) {
         return "Unavailable";
@@ -34,11 +105,7 @@ const PatientPaymentDashboard = async () => {
     }
 
     const paymentResult = await getPaymentInfo(session.user.id);
-    const paymentData = (paymentResult as { data?: unknown } | null)?.data;
-    const paymentsInfo = Array.isArray(paymentData)
-        ? paymentData as PaymentInfo[]
-        : [];
-
+    const paymentsInfo = extractPayments(paymentResult);
     return (
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 flex flex-col gap-6">
             <DashboardPageHeader 

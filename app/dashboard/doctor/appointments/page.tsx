@@ -1,5 +1,10 @@
 import { getSession } from '@/lib/api/token'
 import { getDoctorAppointment } from '@/lib/api/actions/doctor/appointment'
+import { getDoctorProfile } from '@/lib/api/actions/doctor/profile'
+import {
+  getPatientProfile,
+  type PatientProfileData,
+} from '@/lib/api/actions/doctor/patient-profile'
 import DoctorAppointmentCard from '@/components/dashboard/doctor/appointment-card'
 import { AlertCircle, Calendar } from 'lucide-react'
 import Link from 'next/link'
@@ -8,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 interface AppointmentItem {
   _id?: string
+  orderId?: string
   doctorId: string
   patientId: string
   date: string
@@ -22,6 +28,14 @@ interface AppointmentItem {
   hospitalName?: string
   hospitalLocation?: string
   chamber?: string
+  roomNo?: string
+  roomNumber?: string
+  orderInfo?: {
+    orderId?: string
+    chamber?: string
+    hospital?: string
+    hospitalLocation?: string
+  }
   reason?: string
   consultationFee?: number
   platformFee?: number
@@ -30,6 +44,11 @@ interface AppointmentItem {
   instruction?: string
   paymentMethod?: string
   paymentStatus?: string
+}
+
+interface PatientProfileResult {
+  profile: PatientProfileData | null
+  errorMessage?: string
 }
 
 export default async function DoctorAppointmentsPage() {
@@ -64,6 +83,42 @@ export default async function DoctorAppointmentsPage() {
   const sortedAppointments = [...paidAppointments].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   )
+  const patientIds = [...new Set(sortedAppointments.map((appointment) => appointment.patientId))]
+  const [doctorProfile, patientProfileResults] = await Promise.all([
+    getDoctorProfile(),
+    Promise.all(
+      patientIds.map(async (patientId) => {
+        try {
+          return {
+            patientId,
+            profile: await getPatientProfile(patientId),
+          }
+        } catch (error) {
+          console.error("Failed to load appointment patient profile:", error)
+          return {
+            patientId,
+            profile: null,
+            errorMessage: "Patient profile details could not be loaded.",
+          }
+        }
+      })
+    ),
+  ])
+  const doctorPrescriptionProfile = doctorProfile
+    ? {
+        name: doctorProfile.name,
+        degrees: doctorProfile.degrees,
+        speciality: doctorProfile.speciality,
+        bmdcRegistration: doctorProfile.bmdcRegistration,
+      }
+    : null
+  const patientProfiles: Record<string, PatientProfileResult> = {}
+  for (const result of patientProfileResults) {
+    patientProfiles[result.patientId] = {
+      profile: result.profile,
+      errorMessage: result.errorMessage,
+    }
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 flex flex-col gap-6">
@@ -94,7 +149,13 @@ export default async function DoctorAppointmentsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {sortedAppointments.map((appt) => (
-            <DoctorAppointmentCard key={appt._id} appointment={appt} />
+            <DoctorAppointmentCard
+              key={appt._id}
+              appointment={appt}
+              doctorProfile={doctorPrescriptionProfile}
+              patientProfile={patientProfiles[appt.patientId]?.profile ?? null}
+              patientProfileError={patientProfiles[appt.patientId]?.errorMessage}
+            />
           ))}
         </div>
       )}

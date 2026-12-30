@@ -1,12 +1,15 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { ChangeEvent } from "react"
 import { updateAppointmentStatus } from '@/lib/api/actions/doctor/update-appointment-status'
 import { APPOINTMENT_STATUSES } from '@/const/appointment'
+import { Button } from "@/components/ui/button"
 import { CheckCircle2, Clock, Calendar, Stethoscope, Building2, MapPin, FileText, RefreshCw, Video, FileSpreadsheet, Save, Plus, X } from 'lucide-react'
 import { toast } from "sonner"
+import type { DoctorProfileData } from "@/type/doctor-profile"
+import type { PatientProfileData } from "@/lib/api/actions/doctor/patient-profile"
 
 interface MedicineRow {
   id: number
@@ -15,54 +18,37 @@ interface MedicineRow {
   customDosage: string
   frequency: string
   duration: string
-  durationUnit: "days" | "month"
+  durationUnit: "days" | "month" | ""
   instructions: string
   customInstructions: string
 }
 
-const INITIAL_MEDICINES: MedicineRow[] = [
-  {
-    id: 1,
-    medicineName: "Metformin 500 mg",
-    dosage: "1",
-    customDosage: "",
-    frequency: "11",
-    duration: "30",
-    durationUnit: "days",
-    instructions: "After meals",
-    customInstructions: "",
-  },
-  {
-    id: 2,
-    medicineName: "Amlodipine 5 mg",
-    dosage: "1",
-    customDosage: "",
-    frequency: "1",
-    duration: "30",
-    durationUnit: "days",
-    instructions: "Before meals",
-    customInstructions: "",
-  },
-  {
-    id: 3,
-    medicineName: "Atorvastatin 10 mg",
-    dosage: "1",
-    customDosage: "",
-    frequency: "1",
-    duration: "30",
-    durationUnit: "days",
-    instructions: "At night",
-    customInstructions: "",
-  },
-]
+type DoctorPrescriptionProfile = Pick<
+  DoctorProfileData,
+  "name" | "degrees" | "speciality" | "bmdcRegistration"
+>
+
+const createEmptyMedicine = (id: number): MedicineRow => ({
+  id,
+  medicineName: "",
+  dosage: "",
+  customDosage: "",
+  frequency: "",
+  duration: "",
+  durationUnit: "",
+  instructions: "",
+  customInstructions: "",
+})
+
+const INITIAL_MEDICINES = [createEmptyMedicine(1)]
 
 function calculateFollowUpDate(
   createdAt: Date | null,
   interval: string,
-  unit: "days" | "months"
+  unit: "days" | "months" | ""
 ) {
   const amount = Number(interval)
-  if (!createdAt || !Number.isSafeInteger(amount) || amount < 1) return ""
+  if (!createdAt || !unit || !Number.isSafeInteger(amount) || amount < 1) return ""
 
   const followUpDate = new Date(createdAt)
   if (unit === "days") {
@@ -87,8 +73,14 @@ function calculateFollowUpDate(
   return `${year}-${month}-${day}`
 }
 
+function displayProfileValue(value: string | number | undefined | null) {
+  if (typeof value === "number" && Number.isFinite(value)) return String(value)
+  return typeof value === "string" && value.trim() ? value.trim() : "—"
+}
+
 interface AppointmentItem {
   _id?: string
+  orderId?: string
   doctorId: string
   patientId: string
   date: string
@@ -103,6 +95,14 @@ interface AppointmentItem {
   hospitalName?: string
   hospitalLocation?: string
   chamber?: string
+  roomNo?: string
+  roomNumber?: string
+  orderInfo?: {
+    orderId?: string
+    chamber?: string
+    hospital?: string
+    hospitalLocation?: string
+  }
   reason?: string
   consultationFee?: number
   platformFee?: number
@@ -180,27 +180,30 @@ function StatusUpdateButton({ appointmentId, currentStatus }: StatusUpdateButton
 
 export default function DoctorAppointmentCard({
   appointment,
+  doctorProfile,
+  patientProfile,
+  patientProfileError,
 }: {
   appointment: AppointmentItem
+  doctorProfile: Partial<DoctorPrescriptionProfile> | null
+  patientProfile: PatientProfileData | null
+  patientProfileError?: string
 }) {
-  const router = useRouter()
+  const notesFieldId = useId()
   const [modalOpen, setModalOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'notes' | 'rx'>('notes')
-  const [saving, setSaving] = useState(false)
 
-  // Clinical Notes form state (initial demo data)
   const [notesForm, setNotesForm] = useState({
-    chiefComplaint: 'Frequent urination, excessive thirst, fatigue for 2 weeks',
-    symptoms: 'Polyuria, polydipsia, blurred vision, mild headache',
-    medicalHistory: 'Hypertension since 2018, no previous diabetes, no surgeries',
-    examination: 'BP 148/92 mmHg, BMI 31.2, random blood sugar 246 mg/dL, foot exam normal',
-    diagnosis: 'Type 2 Diabetes Mellitus (newly diagnosed), Essential Hypertension',
-    treatmentPlan: 'Start Metformin + Amlodipine + Atorvastatin, lifestyle modification, diabetic diet',
-    doctorNotes: 'Monitor blood glucose twice weekly, reduce salt intake, 30 min walking daily',
+    chiefComplaint: "",
+    symptoms: "",
+    medicalHistory: "",
+    examination: "",
+    diagnosis: "",
+    treatmentPlan: "",
+    doctorNotes: "",
   })
 
   const [followUpInterval, setFollowUpInterval] = useState("")
-  const [followUpUnit, setFollowUpUnit] = useState<"days" | "months">("days")
+  const [followUpUnit, setFollowUpUnit] = useState<"days" | "months" | "">("")
   const [prescriptionCreatedAt, setPrescriptionCreatedAt] = useState<Date | null>(null)
   const [medicines, setMedicines] = useState<MedicineRow[]>(INITIAL_MEDICINES)
   const [nextMedicineId, setNextMedicineId] = useState(INITIAL_MEDICINES.length + 1)
@@ -224,37 +227,46 @@ export default function DoctorAppointmentCard({
             ? "bg-brand-soft text-brand border-brand-border"
             : "bg-surface-subtle text-heading border-border"
 
-  const handleSaveNotes = async () => {
-    setSaving(true)
-    try {
-      // TODO: replace with your real API call
-      // await saveClinicalNotes(appointment._id, notesPayload)
-      const createdAt = prescriptionCreatedAt ?? new Date()
-      const notesPayload = {
-        ...notesForm,
-        prescriptionCreatedAt: createdAt.toISOString(),
-        followUpDate: calculateFollowUpDate(
-          createdAt,
-          followUpInterval,
-          followUpUnit
-        ),
-      }
-      console.log('Save Clinical Notes:', appointment._id, notesPayload)
-      toast.success('Clinical notes saved successfully')
-      router.refresh()
-    } catch (err) {
-      console.error('Failed to save clinical notes:', err)
-      toast.error('Failed to save clinical notes')
-    } finally {
-      setSaving(false)
-    }
-  }
+  const rawDoctorName = doctorProfile?.name?.trim() ?? ""
+  const doctorName = rawDoctorName
+    ? /^dr\.?\s/i.test(rawDoctorName)
+      ? rawDoctorName
+      : `Dr. ${rawDoctorName}`
+    : "—"
+  const doctorCredentials =
+    [doctorProfile?.degrees, doctorProfile?.speciality]
+      .map((value) => value?.trim())
+      .filter(Boolean)
+      .join(" · ") || "—"
+  const chamberDetails =
+    [
+      appointment.orderInfo?.chamber || appointment.chamber,
+      appointment.orderInfo?.hospital || appointment.hospitalName,
+      appointment.orderInfo?.hospitalLocation || appointment.hospitalLocation,
+    ]
+      .map((value) => value?.trim())
+      .filter(Boolean)
+      .join(", ") || "—"
+  const patientDetails = [
+    { label: "Name", value: patientProfile?.name },
+    { label: "Age", value: patientProfile?.age },
+    { label: "Gender", value: patientProfile?.gender },
+    { label: "Phone", value: patientProfile?.phone },
+  ]
 
   const updateMedicine = (id: number, changes: Partial<MedicineRow>) => {
     setMedicines((current) =>
       current.map((medicine) =>
         medicine.id === id ? { ...medicine, ...changes } : medicine
       )
+    )
+  }
+
+  const removeMedicineRow = (id: number) => {
+    setMedicines((current) =>
+      current.length <= 1
+        ? [createEmptyMedicine(current[0]?.id ?? id)]
+        : current.filter((medicine) => medicine.id !== id)
     )
   }
 
@@ -381,7 +393,8 @@ export default function DoctorAppointmentCard({
               setPrescriptionCreatedAt(new Date())
               setModalOpen(true)
             }}
-            title="View / Edit Clinical Notes & Prescription"
+            title="Open prescription"
+            aria-label="Open prescription"
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-brand-border bg-brand-soft text-brand transition-colors hover:bg-brand-border/40"
           >
             <FileSpreadsheet aria-hidden="true" className="size-4" />
@@ -393,353 +406,367 @@ export default function DoctorAppointmentCard({
         </div>
       </div>
 
-      {/* ===================== ALERT DIALOG / MODAL ===================== */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 backdrop-blur-sm sm:p-6 print:static print:overflow-visible print:bg-transparent print:p-0"
           onClick={() => setModalOpen(false)}
         >
           <div
             role="dialog"
             aria-modal="true"
-            aria-labelledby="appointment-prescription-title"
-            className="flex max-h-[90vh] min-h-[560px] w-full max-w-5xl flex-col rounded-2xl border border-border bg-surface p-0 text-heading shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            aria-labelledby={`${notesFieldId}-prescription-title`}
+            className="mx-auto my-2 flex min-h-[297mm] w-full max-w-[210mm] flex-col rounded-xl border border-border bg-surface p-5 text-heading shadow-2xl sm:my-4 sm:p-8 print:my-0 print:min-h-0 print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none"
+            onClick={(event) => event.stopPropagation()}
           >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between rounded-t-2xl border-b border-border bg-surface-subtle px-6 py-4">
-              <h3 id="appointment-prescription-title" className="text-base font-bold text-heading">
-                Patient Clinical & Prescription Details
-              </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close patient clinical and prescription details"
-                className="text-caption transition-colors hover:text-heading"
-              >
-                <X aria-hidden="true" className="size-5" />
-              </button>
-            </div>
+            <header className="flex flex-col gap-3 border-b-2 border-brand pb-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                  <Stethoscope aria-hidden="true" className="size-6" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand">Digital Healthcare</p>
+                  <h2 id={`${notesFieldId}-prescription-title`} className="font-heading text-lg font-bold text-heading sm:text-xl">
+                    Doctor Prescription
+                  </h2>
+                </div>
+              </div>
+              <div className="min-w-0 text-left sm:text-right">
+                <p className="break-words text-[10px] font-semibold uppercase tracking-wider text-caption">Prescription / Order</p>
+                <p className="mt-1 text-sm font-bold text-brand">
+                  #{appointment.orderId || appointment.orderInfo?.orderId || "—"}
+                </p>
+              </div>
+            </header>
 
-            {/* Tabs */}
-            <div className="flex gap-2 border-b border-border bg-surface-subtle px-6 py-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab('notes')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                  activeTab === 'notes'
-                    ? 'bg-brand text-on-primary'
-                    : 'bg-transparent text-body hover:bg-surface'
-                }`}
-              >
-                Clinical Notes & Assessment
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('rx')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors ${
-                  activeTab === 'rx'
-                    ? 'bg-brand text-on-primary'
-                    : 'bg-transparent text-body hover:bg-surface'
-                }`}
-              >
-                Prescription
-              </button>
-            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <section aria-labelledby={`${notesFieldId}-doctor-info`} className="min-w-0 border-b border-border pb-4 sm:border-r sm:border-b-0 sm:pr-4">
+                <h3 id={`${notesFieldId}-doctor-info`} className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-heading">
+                  <Stethoscope aria-hidden="true" className="size-4 text-brand" /> Doctor Information
+                </h3>
+                <div className="space-y-1.5 break-words">
+                  <p className="font-heading text-base font-bold text-heading">
+                    {doctorName}
+                  </p>
+                  <p className="text-xs text-body">{doctorCredentials}</p>
+                  <p className="text-xs text-body">
+                    BMDC Reg. No: {displayProfileValue(doctorProfile?.bmdcRegistration)}
+                    <span aria-hidden="true"> · </span>
+                    Chamber: {chamberDetails}
+                  </p>
+                </div>
+              </section>
 
-            {/* Scrollable tab content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              {/* TAB 1: Clinical Notes & Assessment (A4 field-card style) */}
-              {activeTab === 'notes' && (
-                <div className="space-y-3 text-sm">
-                  {[
-                    { label: 'Chief Complaint', sub: '(রোগীর প্রধান সমস্যা)', key: 'chiefComplaint' },
-                    { label: 'Symptoms', sub: '(রোগীর লক্ষণ)', key: 'symptoms' },
-                    { label: 'Medical History', sub: '(পূর্বের রোগের ইতিহাস)', key: 'medicalHistory' },
-                    { label: 'Examination', sub: '(ডাক্তার কী পরীক্ষা করেছেন)', key: 'examination' },
-                    { label: 'Diagnosis', sub: '(রোগ নির্ণয়)', key: 'diagnosis' },
-                    { label: 'Treatment Plan', sub: '(চিকিৎসার পরিকল্পনা)', key: 'treatmentPlan' },
-                    { label: 'Doctor Notes', sub: '(ডাক্তারের অতিরিক্ত মন্তব্য)', key: 'doctorNotes' },
-                  ].map(({ label, sub, key }) => (
-                    <div key={key} className="rounded-lg border border-border bg-surface p-3">
-                      <label className="mb-1 block font-semibold text-[10px] uppercase tracking-wider text-caption">
-                        {label} <span className="ml-1 font-normal text-caption">{sub}</span>
-                      </label>
-                      <textarea
-                        value={notesForm[key as keyof typeof notesForm]}
-                        onChange={(e) => setNotesForm((prev) => ({ ...prev, [key]: e.target.value }))}
-                        rows={2}
-                        className="w-full resize-none rounded-lg border border-border bg-surface-subtle px-2.5 py-1.5 text-xs text-heading outline-none transition-colors focus:border-brand focus:ring-1 focus:ring-brand"
-                      />
-                    </div>
+              <section aria-labelledby={`${notesFieldId}-patient-info`} className="min-w-0 pb-1 sm:pl-1">
+                <h3 id={`${notesFieldId}-patient-info`} className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-heading">
+                  <FileText aria-hidden="true" className="size-4 text-brand" /> Patient Information
+                </h3>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 break-words text-xs text-body">
+                  {patientDetails.map(({ label, value }) => (
+                    <span key={label}>
+                      <span className="font-semibold text-heading">{label}:</span>{" "}
+                      {displayProfileValue(value)}
+                    </span>
                   ))}
-                  <div className="rounded-lg border border-border bg-surface p-3">
-                    <label className="mb-2 block font-semibold text-[10px] uppercase tracking-wider text-caption">
-                      Follow-up Date <span className="ml-1 font-normal text-caption">(পরবর্তী সাক্ষাতের তারিখ)</span>
-                    </label>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        aria-label="Follow-up interval"
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={followUpInterval}
-                        onChange={(event) => setFollowUpInterval(event.target.value)}
-                        placeholder="e.g. 14"
-                        className="h-9 w-28 rounded-lg border border-border bg-surface-subtle px-2.5 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-1 focus:ring-brand"
-                      />
-                      <span className="text-xs text-body">later</span>
-                      <select
-                        aria-label="Follow-up interval unit"
-                        value={followUpUnit}
-                        onChange={(event) => setFollowUpUnit(event.target.value === "months" ? "months" : "days")}
-                        className="h-9 rounded-lg border border-border bg-surface-subtle px-2.5 text-xs text-heading outline-none focus:border-brand focus:ring-1 focus:ring-brand"
-                      >
-                        <option value="days">Days</option>
-                        <option value="months">Months</option>
-                      </select>
-                    </div>
-                    <p className="mt-2 text-xs text-body">
-                      Calculated from the prescription creation date:{" "}
-                      {followUpDate ? (
-                        <time dateTime={followUpDate} className="font-semibold text-heading">
-                          {followUpDate}
-                        </time>
-                      ) : (
-                        <span className="text-caption">Enter an interval to calculate the date</span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="pt-4 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={handleSaveNotes}
-                      disabled={saving}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-60"
-                    >
-                      <Save className="size-3.5" />
-                      {saving ? 'Saving...' : 'Save Clinical Notes'}
-                    </button>
-                  </div>
                 </div>
-              )}
-
-              {/* TAB 2: Prescription */}
-              {activeTab === 'rx' && (
-                <div className="space-y-4 text-sm">
-                  <section aria-labelledby="medicine-dosage-title">
-                    <h4 id="medicine-dosage-title" className="mb-3 font-heading text-sm font-bold text-heading">
-                      Medicine &amp; Dosage
-                    </h4>
-                    <div className="overflow-hidden rounded-xl border border-border bg-surface">
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[900px] border-collapse text-left">
-                          <thead className="border-b border-border bg-surface-subtle text-[10px] uppercase tracking-wider text-body">
-                            <tr>
-                              <th className="w-10 p-3" scope="col" aria-label="Row number" />
-                              <th className="p-3" scope="col">Medicine Name</th>
-                              <th className="w-40 p-3" scope="col">
-                                Dosage <span className="font-normal normal-case text-caption">(কতটুকু)</span>
-                              </th>
-                              <th className="w-40 p-3" scope="col">
-                                Frequency <span className="font-normal normal-case text-caption">(দিনে কতবার)</span>
-                              </th>
-                              <th className="w-36 p-3" scope="col">
-                                Duration <span className="font-normal normal-case text-caption">(কত দিন)</span>
-                              </th>
-                              <th className="p-3" scope="col">
-                                Instructions <span className="font-normal normal-case text-caption">(খাবারের আগে/পরে)</span>
-                              </th>
-                              <th className="w-12 p-3" scope="col" aria-label="Actions" />
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border text-heading">
-                            {medicines.map((medicine, index) => (
-                              <tr key={medicine.id}>
-                                <td className="p-3 text-center text-xs font-semibold text-caption">{index + 1}</td>
-                                <td className="p-3">
-                                  <input
-                                    aria-label={`Medicine name, row ${index + 1}`}
-                                    value={medicine.medicineName}
-                                    onChange={(event) => updateMedicine(medicine.id, { medicineName: event.target.value })}
-                                    placeholder="Medicine name"
-                                    className="h-9 w-full min-w-40 rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none transition-colors placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                  />
-                                </td>
-                                <td className="p-3">
-                                  <div className="space-y-2">
-                                    <select
-                                      aria-label={`Dosage, row ${index + 1}`}
-                                      value={medicine.dosage}
-                                      onChange={(event) => updateMedicine(medicine.id, { dosage: event.target.value })}
-                                      className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                    >
-                                      <option value="1">1 tablet</option>
-                                      <option value="1/2">1/2 tablet</option>
-                                      <option value="1/3">1/3 tablet</option>
-                                      <option value="1/4">1/4 tablet</option>
-                                      <option value="2">2 tablets</option>
-                                      <option value="1 tsp">1 tsp</option>
-                                      <option value="2 tsp">2 tsp</option>
-                                      <option value="__custom__">Custom…</option>
-                                    </select>
-                                    {medicine.dosage === "__custom__" && (
-                                      <input
-                                        aria-label={`Custom dosage, row ${index + 1}`}
-                                        value={medicine.customDosage}
-                                        onChange={(event) => updateMedicine(medicine.id, { customDosage: event.target.value })}
-                                        placeholder="Type dosage…"
-                                        className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                      />
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="p-3">
-                                  <div className="space-y-1">
-                                    <input
-                                      aria-label={`Frequency, row ${index + 1}`}
-                                      inputMode="numeric"
-                                      maxLength={6}
-                                      value={medicine.frequency}
-                                      onChange={(event) =>
-                                        updateMedicine(medicine.id, {
-                                          frequency: event.target.value.replace(/\D/g, "").slice(0, 6),
-                                        })
-                                      }
-                                      placeholder="111"
-                                      className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                    />
-                                    <span className="block text-center text-xs font-bold text-brand">
-                                      {medicine.frequency.split("").join("+")}
-                                    </span>
-                                  </div>
-                                </td>
-                                <td className="p-3">
-                                  <div className="flex gap-1.5">
-                                    <input
-                                      aria-label={`Duration, row ${index + 1}`}
-                                      type="number"
-                                      min="1"
-                                      value={medicine.duration}
-                                      onChange={(event) => updateMedicine(medicine.id, { duration: event.target.value })}
-                                      placeholder="7"
-                                      className="h-9 w-full min-w-14 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                    />
-                                    <select
-                                      aria-label={`Duration unit, row ${index + 1}`}
-                                      value={medicine.durationUnit}
-                                      onChange={(event) => updateMedicine(medicine.id, { durationUnit: event.target.value === "month" ? "month" : "days" })}
-                                      className="h-9 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                    >
-                                      <option value="days">Days</option>
-                                      <option value="month">Month</option>
-                                    </select>
-                                  </div>
-                                </td>
-                                <td className="p-3">
-                                  <div className="space-y-2">
-                                    <select
-                                      aria-label={`Instructions, row ${index + 1}`}
-                                      value={medicine.instructions}
-                                      onChange={(event) => updateMedicine(medicine.id, { instructions: event.target.value })}
-                                      className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                    >
-                                      <option value="After meals">After meals</option>
-                                      <option value="Before meals">Before meals</option>
-                                      <option value="With meals">With meals</option>
-                                      <option value="At night">At night</option>
-                                      <option value="Empty stomach">Empty stomach</option>
-                                      <option value="__custom__">Custom…</option>
-                                    </select>
-                                    {medicine.instructions === "__custom__" && (
-                                      <input
-                                        aria-label={`Custom instructions, row ${index + 1}`}
-                                        value={medicine.customInstructions}
-                                        onChange={(event) => updateMedicine(medicine.id, { customInstructions: event.target.value })}
-                                        placeholder="Type custom instruction…"
-                                        className="h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
-                                      />
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="p-3 text-center">
-                                  <button
-                                    type="button"
-                                    aria-label={`Remove medicine row ${index + 1}`}
-                                    onClick={() => setMedicines((current) => current.filter((row) => row.id !== medicine.id))}
-                                    className="inline-flex size-8 items-center justify-center rounded-lg text-caption transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
-                                  >
-                                    <X aria-hidden="true" className="size-4" />
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                            {medicines.length === 0 && (
-                              <tr>
-                                <td colSpan={7} className="p-6 text-center text-xs text-caption">
-                                  No medicines added yet.
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="flex items-center justify-between border-t border-border bg-surface-subtle px-4 py-3">
-                        <span className="text-xs text-body">Add, edit or remove medicine rows</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMedicines((current) => [
-                              ...current,
-                              {
-                                id: nextMedicineId,
-                                medicineName: "",
-                                dosage: "1",
-                                customDosage: "",
-                                frequency: "",
-                                duration: "",
-                                durationUnit: "days",
-                                instructions: "After meals",
-                                customInstructions: "",
-                              },
-                            ])
-                            setNextMedicineId((current) => current + 1)
-                          }}
-                          aria-label="Add medicine row"
-                          title="Add medicine"
-                          className="inline-flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand transition-colors hover:bg-brand-border/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
-                        >
-                          <Plus aria-hidden="true" className="size-4" />
-                        </button>
-                      </div>
-                    </div>
-                    </section>
-                  <div className="flex justify-end pt-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toast.info("Prescription saving is not connected to the server yet.")
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90"
-                    >
-                      <Save aria-hidden="true" className="size-3.5" />
-                      Save Prescription
-                    </button>
-                  </div>
+                {patientProfileError ? (
+                  <p role="alert" className="mt-2 text-xs text-danger">
+                    {patientProfileError}
+                  </p>
+                ) : !patientProfile ? (
+                  <p className="mt-2 text-xs text-caption">
+                    Patient profile details are unavailable.
+                  </p>
+                ) : null}
+                <div className="mt-3 flex flex-wrap justify-between gap-2 text-[10px] text-caption">
+                  <span>Patient ID: {appointment.patientId || "—"}</span>
+                  <span>Room: {appointment.roomNo || appointment.roomNumber || "—"}</span>
+                  <span>Visit: {appointment.visitType?.replace(/_/g, " ") || "Consultation"}</span>
                 </div>
-              )}
+              </section>
             </div>
 
-            {/* Modal Footer */}
-            <div className="flex justify-end rounded-b-2xl border-t border-border bg-surface-subtle px-6 py-3">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90"
-              >
-                Close
-              </button>
+            <section className="mt-4" aria-labelledby={`${notesFieldId}-diagnosis-title`}>
+              <label id={`${notesFieldId}-diagnosis-title`} htmlFor={`${notesFieldId}-diagnosis`} className="mb-1 block text-[10px] font-semibold text-caption">
+                Diagnosis <span className="ml-1 font-normal">(রোগের নাম)</span>
+              </label>
+              <input
+                id={`${notesFieldId}-diagnosis`}
+                value={notesForm.diagnosis}
+                onChange={(event) => setNotesForm((current) => ({ ...current, diagnosis: event.target.value }))}
+                className="w-full border-0 border-b border-border/60 bg-transparent px-0 py-1 text-sm font-medium text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-0"
+              />
+            </section>
+
+            <section className="mt-5" aria-labelledby={`${notesFieldId}-medicine-title`}>
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h3 id={`${notesFieldId}-medicine-title`} className="font-heading text-sm font-bold text-heading">Medicine &amp; Dosage</h3>
+                <span className="text-[10px] font-medium text-caption">Prescription details</span>
+              </div>
+              <div className="overflow-hidden rounded-xl border border-border bg-surface">
+                <table className="w-full table-fixed border-collapse text-left md:hidden">
+                  <thead className="border-b border-border bg-brand-soft/50 text-[10px] text-body">
+                    <tr>
+                      <th className="w-1/2 p-2" scope="col">Medicine &amp; Dosage</th>
+                      <th className="w-1/2 p-2" scope="col">Frequency &amp; Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {medicines.map((medicine, index) => (
+                      <tr key={medicine.id}>
+                        <td className="min-w-0 p-2 align-top">
+                          <div className="mb-2 flex min-w-0 items-center gap-2">
+                            <span className="shrink-0 text-[10px] font-semibold text-caption">{index + 1}</span>
+                            <input
+                              aria-label={`Medicine name, row ${index + 1}`}
+                              value={medicine.medicineName}
+                              onChange={(event) => updateMedicine(medicine.id, { medicineName: event.target.value })}
+                              className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
+                            />
+                          </div>
+                          <label className="mb-1 block text-[10px] font-medium text-caption">Dosage <span className="font-normal">(কতটুকু)</span></label>
+                          <select
+                            aria-label={`Dosage, row ${index + 1}`}
+                            value={medicine.dosage}
+                            onChange={(event) => updateMedicine(medicine.id, { dosage: event.target.value })}
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-1.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
+                          >
+                            <option value="">Select</option>
+                            <option value="1">1 tablet</option>
+                            <option value="1/2">1/2 tablet</option>
+                            <option value="1/3">1/3 tablet</option>
+                            <option value="1/4">1/4 tablet</option>
+                            <option value="2">2 tablets</option>
+                            <option value="1 tsp">1 tsp</option>
+                            <option value="2 tsp">2 tsp</option>
+                            <option value="__custom__">Custom…</option>
+                          </select>
+                          {medicine.dosage === "__custom__" && (
+                            <input
+                              aria-label={`Custom dosage, row ${index + 1}`}
+                              value={medicine.customDosage}
+                              onChange={(event) => updateMedicine(medicine.id, { customDosage: event.target.value })}
+                              placeholder="Type dosage…"
+                              className="mt-1.5 h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
+                            />
+                          )}
+                          <label className="mb-1 mt-2 block text-[10px] font-medium text-caption">Instructions <span className="font-normal">(খাবারের আগে/পরে)</span></label>
+                          <select
+                            aria-label={`Instructions, row ${index + 1}`}
+                            value={medicine.instructions}
+                            onChange={(event) => updateMedicine(medicine.id, { instructions: event.target.value })}
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-1.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
+                          >
+                            <option value="">Select</option>
+                            <option value="After meals">After meals</option>
+                            <option value="Before meals">Before meals</option>
+                            <option value="With meals">With meals</option>
+                            <option value="At night">At night</option>
+                            <option value="Empty stomach">Empty stomach</option>
+                            <option value="__custom__">Custom…</option>
+                          </select>
+                          {medicine.instructions === "__custom__" && (
+                            <input
+                              aria-label={`Custom instructions, row ${index + 1}`}
+                              value={medicine.customInstructions}
+                              onChange={(event) => updateMedicine(medicine.id, { customInstructions: event.target.value })}
+                              placeholder="Type custom instruction…"
+                              className="mt-1.5 h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
+                            />
+                          )}
+                        </td>
+                        <td className="min-w-0 p-2 align-top">
+                          <label className="mb-1 block text-[10px] font-medium text-caption">Frequency <span className="font-normal">(দিনে কতবার)</span></label>
+                          <input
+                            aria-label={`Frequency, row ${index + 1}`}
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={medicine.frequency}
+                            onChange={(event) => updateMedicine(medicine.id, { frequency: event.target.value.replace(/[^01]/g, "").slice(0, 6) })}
+                            placeholder="101"
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15"
+                          />
+                          <span className="mt-1 block text-center text-[10px] font-bold text-brand">{medicine.frequency ? medicine.frequency.split("").join("+") : "—"}</span>
+                          <label className="mb-1 mt-2 block text-[10px] font-medium text-caption">Duration <span className="font-normal">(কত দিন)</span></label>
+                          <input
+                            aria-label={`Duration, row ${index + 1}`}
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={medicine.duration}
+                            onChange={(event) => updateMedicine(medicine.id, { duration: event.target.value })}
+                            className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
+                          />
+                          <select
+                            aria-label={`Duration unit, row ${index + 1}`}
+                            value={medicine.durationUnit}
+                            onChange={(event) => updateMedicine(medicine.id, { durationUnit: event.target.value === "month" ? "month" : event.target.value === "days" ? "days" : "" })}
+                            className="mt-1.5 h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15"
+                          >
+                            <option value="">Unit</option>
+                            <option value="days">Days</option>
+                            <option value="month">Month</option>
+                          </select>
+                          <div className="mt-2 flex justify-end">
+                            <button
+                              type="button"
+                              aria-label={`Remove medicine row ${index + 1}`}
+                              onClick={() => removeMedicineRow(medicine.id)}
+                              className="inline-flex size-8 items-center justify-center rounded-lg text-caption transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
+                            >
+                              <X aria-hidden="true" className="size-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="hidden w-full table-fixed border-collapse text-left md:table">
+                  <thead className="hidden border-b border-border bg-brand-soft/50 text-[10px] text-body md:table-header-group">
+                    <tr>
+                      <th className="w-[5%] p-2" scope="col" aria-label="Row number" />
+                      <th className="w-[21%] p-2" scope="col">Medicine Name</th>
+                      <th className="w-[15%] p-2" scope="col">Dosage <span className="font-normal text-caption">(কতটুকু)</span></th>
+                      <th className="w-[14%] p-2" scope="col">Frequency <span className="font-normal text-caption">(দিনে কতবার)</span></th>
+                      <th className="w-[17%] p-2" scope="col">Duration <span className="font-normal text-caption">(কত দিন)</span></th>
+                      <th className="w-[21%] p-2" scope="col">Instructions <span className="font-normal text-caption">(খাবারের আগে/পরে)</span></th>
+                      <th className="w-[7%] p-2" scope="col" aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody className="block divide-y divide-border md:table-row-group">
+                    {medicines.map((medicine, index) => (
+                      <tr key={medicine.id} className="grid grid-cols-2 gap-2 border-b border-border p-3 last:border-0 md:table-row md:border-b-0 md:p-0">
+                        <td className="col-span-2 flex items-center justify-between text-xs font-semibold text-caption md:hidden">
+                          <span>Medicine {index + 1}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove medicine row ${index + 1}`}
+                            onClick={() => removeMedicineRow(medicine.id)}
+                            className="inline-flex size-8 items-center justify-center rounded-lg text-caption transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30"
+                          >
+                            <X aria-hidden="true" className="size-4" />
+                          </button>
+                        </td>
+                        <td className="hidden p-2 text-center text-[10px] font-semibold text-caption md:table-cell">{index + 1}</td>
+                        <td className="col-span-2 block min-w-0 p-0 md:table-cell md:p-2">
+                          <label className="mb-1 block text-[10px] font-medium text-caption md:hidden">Medicine Name</label>
+                          <input aria-label={`Medicine name, row ${index + 1}`} value={medicine.medicineName} onChange={(event) => updateMedicine(medicine.id, { medicineName: event.target.value })} className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />
+                        </td>
+                        <td className="block min-w-0 p-0 md:table-cell md:p-2">
+                          <label className="mb-1 block text-[10px] font-medium text-caption md:hidden">Dosage <span className="font-normal">(কতটুকু)</span></label>
+                          <div className="space-y-1.5">
+                            <select aria-label={`Dosage, row ${index + 1}`} value={medicine.dosage} onChange={(event) => updateMedicine(medicine.id, { dosage: event.target.value })} className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-1.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15">
+                              <option value="">Select</option><option value="1">1 tablet</option><option value="1/2">1/2 tablet</option><option value="1/3">1/3 tablet</option><option value="1/4">1/4 tablet</option><option value="2">2 tablets</option><option value="1 tsp">1 tsp</option><option value="2 tsp">2 tsp</option><option value="__custom__">Custom…</option>
+                            </select>
+                            {medicine.dosage === "__custom__" && <input aria-label={`Custom dosage, row ${index + 1}`} value={medicine.customDosage} onChange={(event) => updateMedicine(medicine.id, { customDosage: event.target.value })} placeholder="Type dosage…" className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />}
+                          </div>
+                        </td>
+                        <td className="block min-w-0 p-0 md:table-cell md:p-2">
+                          <label className="mb-1 block text-[10px] font-medium text-caption md:hidden">Frequency <span className="font-normal">(দিনে কতবার)</span></label>
+                          <input aria-label={`Frequency, row ${index + 1}`} inputMode="numeric" maxLength={6} value={medicine.frequency} onChange={(event) => updateMedicine(medicine.id, { frequency: event.target.value.replace(/[^01]/g, "").slice(0, 6) })} placeholder="101" className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />
+                          <span className="mt-1 block text-center text-[10px] font-bold text-brand">{medicine.frequency ? medicine.frequency.split("").join("+") : "—"}</span>
+                        </td>
+                        <td className="block min-w-0 p-0 md:table-cell md:p-2">
+                          <label className="mb-1 block text-[10px] font-medium text-caption md:hidden">Duration <span className="font-normal">(কত দিন)</span></label>
+                          <div className="flex min-w-0 gap-1">
+                            <input aria-label={`Duration, row ${index + 1}`} type="number" min="1" step="1" value={medicine.duration} onChange={(event) => updateMedicine(medicine.id, { duration: event.target.value })} className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />
+                            <select aria-label={`Duration unit, row ${index + 1}`} value={medicine.durationUnit} onChange={(event) => updateMedicine(medicine.id, { durationUnit: event.target.value === "month" ? "month" : event.target.value === "days" ? "days" : "" })} className="h-9 min-w-0 max-w-16 rounded-lg border border-border bg-surface px-1 text-[10px] text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15">
+                              <option value="">Unit</option><option value="days">Days</option><option value="month">Month</option>
+                            </select>
+                          </div>
+                        </td>
+                        <td className="col-span-2 block min-w-0 p-0 md:col-span-1 md:table-cell md:p-2">
+                          <label className="mb-1 block text-[10px] font-medium text-caption md:hidden">Instructions <span className="font-normal">(খাবারের আগে/পরে)</span></label>
+                          <select aria-label={`Instructions, row ${index + 1}`} value={medicine.instructions} onChange={(event) => updateMedicine(medicine.id, { instructions: event.target.value })} className="h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15">
+                            <option value="">Select instruction</option><option value="After meals">After meals</option><option value="Before meals">Before meals</option><option value="With meals">With meals</option><option value="At night">At night</option><option value="Empty stomach">Empty stomach</option><option value="__custom__">Custom…</option>
+                          </select>
+                          {medicine.instructions === "__custom__" && <input aria-label={`Custom instructions, row ${index + 1}`} value={medicine.customInstructions} onChange={(event) => updateMedicine(medicine.id, { customInstructions: event.target.value })} placeholder="Type custom instruction…" className="mt-1.5 h-9 w-full min-w-0 rounded-lg border border-border bg-surface px-2 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />}
+                        </td>
+                        <td className="hidden p-2 text-center md:table-cell">
+                          <button type="button" aria-label={`Remove medicine row ${index + 1}`} onClick={() => removeMedicineRow(medicine.id)} className="inline-flex size-8 items-center justify-center rounded-lg text-caption transition-colors hover:bg-danger-soft hover:text-danger focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30">
+                            <X aria-hidden="true" className="size-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="flex items-center justify-between border-t border-border bg-surface-subtle px-3 py-2.5">
+                  <span className="text-[10px] text-body">Add, edit or remove medicine rows</span>
+                  <button type="button" onClick={() => { setMedicines((current) => [...current, createEmptyMedicine(nextMedicineId)]); setNextMedicineId((current) => current + 1) }} aria-label="Add medicine row" title="Add medicine" className="inline-flex size-8 items-center justify-center rounded-lg bg-brand-soft text-brand transition-colors hover:bg-brand-border/40 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-brand/30">
+                    <Plus aria-hidden="true" className="size-4" />
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="mt-5 min-w-0" aria-labelledby={`${notesFieldId}-clinical-title`}>
+              <h3 id={`${notesFieldId}-clinical-title`} className="mb-2 font-heading text-sm font-bold text-heading">Clinical Notes &amp; Assessment</h3>
+              <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  { label: "Chief Complaint", sub: "(রোগীর প্রধান সমস্যা)", key: "chiefComplaint" },
+                  { label: "Symptoms", sub: "(রোগীর লক্ষণ)", key: "symptoms" },
+                  { label: "Medical History", sub: "(পূর্বের রোগের ইতিহাস)", key: "medicalHistory" },
+                  { label: "Examination", sub: "(শারীরিক পরীক্ষা)", key: "examination" },
+                  { label: "Treatment Plan", sub: "(চিকিৎসার পরিকল্পনা)", key: "treatmentPlan" },
+                  { label: "Doctor Advice", sub: "(ডাক্তারের পরামর্শ)", key: "doctorNotes" },
+                ].map(({ label, sub, key }) => (
+                  <div key={key} className="min-w-0 rounded-xl border border-border bg-surface-subtle/30 p-3">
+                    <label htmlFor={`${notesFieldId}-${key}`} className="mb-1.5 block text-[10px] font-semibold text-heading">{label} <span className="font-normal text-caption">{sub}</span></label>
+                    <textarea id={`${notesFieldId}-${key}`} value={notesForm[key as keyof typeof notesForm]} onChange={(event) => setNotesForm((current) => ({ ...current, [key]: event.target.value }))} rows={2} className="w-full min-w-0 resize-y rounded-lg border border-border bg-surface px-2.5 py-2 text-xs leading-relaxed text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />
+                  </div>
+                ))}
+                <div className="min-w-0 rounded-xl border border-brand-border bg-brand-soft/40 p-3 sm:col-span-2 lg:col-span-3">
+                  <div className="mb-2">
+                    <h4 className="text-xs font-bold text-heading">Follow-up Date <span className="font-normal text-caption">(পরবর্তী সাক্ষাতের তারিখ)</span></h4>
+                    <p className="mt-0.5 text-[10px] text-body">Calculated from the prescription creation date.</p>
+                  </div>
+                  <div className="grid min-w-0 gap-2 sm:grid-cols-2 sm:items-end">
+                    <div className="min-w-0">
+                      <label htmlFor={`${notesFieldId}-follow-up-interval`} className="mb-1 block text-[10px] font-medium text-heading">Follow up after</label>
+                      <div className="flex min-w-0 gap-2">
+                        <input id={`${notesFieldId}-follow-up-interval`} type="number" min="1" step="1" value={followUpInterval} onChange={(event) => setFollowUpInterval(event.target.value)} className="h-9 w-full min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none placeholder:text-caption focus:border-brand focus:ring-3 focus:ring-brand/15" />
+                        <select aria-label="Follow-up interval unit" value={followUpUnit} onChange={(event) => setFollowUpUnit(event.target.value === "months" ? "months" : event.target.value === "days" ? "days" : "")} className="h-9 shrink-0 rounded-lg border border-border bg-surface px-2.5 text-xs text-heading outline-none focus:border-brand focus:ring-3 focus:ring-brand/15">
+                          <option value="">Unit</option><option value="days">Days</option><option value="months">Months</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="min-h-14 rounded-lg border border-border bg-surface px-3 py-2">
+                      <span className="block text-[10px] font-medium text-caption">Calculated follow-up date</span>
+                      {followUpDate ? <time dateTime={followUpDate} className="mt-1 block text-xs font-semibold text-heading">{followUpDate}</time> : <span className="mt-1 block text-[10px] text-body">Enter an interval to calculate.</span>}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div className="mt-auto grid gap-4 border-t border-border pt-5 sm:grid-cols-2 sm:items-end">
+              <div>
+                <p className="text-[10px] font-medium text-caption">Doctor&apos;s Signature / Digital Signature</p>
+                <div className="mt-8 w-full max-w-48 border-t border-border" />
+                <p className="mt-1 text-xs font-semibold text-heading">
+                  {doctorProfile?.name || ""}
+                </p>
+              </div>
+              <div className="sm:text-right">
+                <p className="text-[10px] font-medium text-caption">Prescription Date</p>
+                <p className="mt-1 text-xs font-semibold text-heading">{prescriptionCreatedAt?.toLocaleDateString() || "—"}</p>
+              </div>
             </div>
+
+            <p className="mt-4 text-center text-[9px] text-caption">Digital prescription · Please follow the prescribed dosage and instructions.</p>
+
+            <footer className="mt-5 flex flex-wrap justify-end gap-2 border-t border-border pt-4 print:hidden">
+              <Button type="button" size="lg" variant="secondary" onClick={() => toast.info("Draft saving is not connected yet.")}>
+                <FileText aria-hidden="true" /> Draft
+              </Button>
+              <Button type="button" size="lg" variant="outline" onClick={() => setModalOpen(false)}>
+                <X aria-hidden="true" /> Close
+              </Button>
+              <Button type="button" size="lg" onClick={() => toast.info("Prescription saving is not connected yet.")}>
+                <Save aria-hidden="true" /> Save Prescription
+              </Button>
+            </footer>
           </div>
         </div>
       )}

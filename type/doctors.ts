@@ -52,3 +52,5 @@ export interface DoctorQueryFilters {
   sort: DoctorSortOption
   page: number
 }
+
+

@@ -1,14 +1,17 @@
 import { getAllDoctors } from '@/lib/api/actions/admin/getUsersbyRole';
-import React from 'react';
+import type { ComponentProps } from 'react';
 import DoctorsTable from '@/components/dashboard/admin/doctors-table';
+
+type Doctor = ComponentProps<typeof DoctorsTable>['doctors'][number];
+type DoctorsResponse = Doctor[] | { data?: Doctor[] };
 
 const AllDoctorsDashboard = async () => {
     // Fetch doctors data
     const doctorsList = await getAllDoctors("doctor");
-    
-    // Normalize data structure if necessary 
-    // (Ensure you pass an array to the component)
-    const doctors = Array.isArray(doctorsList) ? doctorsList : (doctorsList as any)?.data ?? [];
+    const doctorsResponse = doctorsList as DoctorsResponse;
+    const doctors = Array.isArray(doctorsResponse)
+        ? doctorsResponse
+        : doctorsResponse.data ?? [];
 
     return (
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

@@ -97,6 +97,11 @@ export const DASHBOARD_NAV_ITEMS: Record<
       label: "Appointments",
       icon: "appointments",
     },
+     {
+      href: "/dashboard/admin/payments",
+      label: "Payments",
+      icon: "payments",
+    },
     {
       href: "/dashboard/admin/settings",
       label: "Settings",

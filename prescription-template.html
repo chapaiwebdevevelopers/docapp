@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prescription · A4 (Shadcn style)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    body {
+      background: #eef2f6;
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+      margin: 0;
+    }
+
+    /* ---------- A4 PAGE ---------- */
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+      padding: 14mm 14mm 12mm 14mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #0f172a;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.4rem;
+      margin-bottom: 1rem;
+      text-transform: uppercase;
+    }
+
+    .grid-row { display: grid; gap: 0.8rem 1.25rem; margin-bottom: 1.25rem; }
+
+    .label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 0.15rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .value {
+      font-size: 0.88rem;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.45rem;
+      padding: 0.4rem 0.65rem;
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 2.1rem;
+      display: flex;
+      align-items: center;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .value.plain { background: transparent; border: none; padding: 0; min-height: auto; }
+
+    .bangla-sub { font-size: 0.65rem; color: #64748b; margin-left: 0.2rem; font-weight: 400; }
+
+    hr { margin: 1rem 0; border: 0; border-top: 1px solid #e2e8f0; }
+
+    /* ---------- Medicine Table ---------- */
+    .med-table-wrapper {
+      border: 1px solid #e2e8f0;
+      border-radius: 0.6rem;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .med-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .med-table thead { background: #f8fafc; }
+    .med-table th {
+      text-align: left;
+      font-size: 0.63rem;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 0.5rem 0.5rem;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    .med-table td {
+      padding: 0.3rem 0.35rem;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+    }
+    .med-table tbody tr:last-child td { border-bottom: none; }
+    .med-table tbody tr:hover { background: #fafcff; }
+
+    .med-input {
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 0.78rem;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.35rem;
+      padding: 0.3rem 0.45rem;
+      outline: none;
+      font-family: inherit;
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+    .med-input:focus { border-color: #94a3b8; box-shadow: 0 0 0 2px rgba(148,163,184,0.15); }
+    .med-input::placeholder { color: #94a3b8; font-size: 0.72rem; }
+
+    .med-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.4rem center;
+      padding-right: 1.3rem;
+      cursor: pointer;
+    }
+
+    /* Frequency display */
+    .freq-wrap { display: flex; gap: 0.3rem; }
+    .freq-input { width: 68px; text-align: center; letter-spacing: 0.15em; font-weight: 600; }
+    .freq-display {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 0.35rem;
+      padding: 0.3rem 0.5rem;
+      min-height: 1.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Dosage — dropdown + custom */
+    .dosage-wrap { display: flex; flex-direction: column; gap: 0.25rem; }
+    .dosage-custom { display: none; }
+    .dosage-custom.show { display: block; }
+
+    /* Duration */
+    .duration-wrap { display: flex; gap: 0.3rem; }
+    .duration-num { width: 60px; text-align: center; }
+    .duration-unit { width: 80px; }
+
+    /* Instructions — dropdown + custom */
+    .instr-wrap { display: flex; flex-direction: column; gap: 0.25rem; }
+    .instr-custom { display: none; }
+    .instr-custom.show { display: block; }
+
+    /* icon buttons */
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.75rem; height: 1.75rem; border-radius: 0.35rem;
+      border: 1px solid #e2e8f0; background: #ffffff; color: #475569;
+      cursor: pointer; font-weight: 600; line-height: 1; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    .icon-btn.remove { color: #ef4444; border-color: #fecaca; background: #fef2f2; }
+    .icon-btn.remove:hover { background: #fee2e2; color: #b91c1c; }
+    .icon-btn.add {
+      color: #ffffff; background: #0f172a; border-color: #0f172a;
+      width: 1.85rem; height: 1.85rem;
+    }
+    .icon-btn.add:hover { background: #1e293b; }
+
+    .med-table-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.45rem 0.6rem; background: #f8fafc; border-top: 1px solid #e2e8f0;
+    }
+    .med-table-footer span { font-size: 0.7rem; color: #64748b; }
+
+    /* Clinical notes */
+    .notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 1.5rem; margin-top: 0.25rem; }
+    .field-card {
+      background: #f8fafc; border-radius: 0.45rem; padding: 0.5rem 0.75rem;
+      border: 1px solid #e9eef3;
+    }
+    .field-card .label { margin-bottom: 0.1rem; }
+    .field-card .value { background: transparent; border: none; padding: 0; font-size: 0.86rem; }
+
+    /* Signature */
+    .signature-area {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      margin-top: auto; padding-top: 0.75rem;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .signature-box { display: flex; flex-direction: column; gap: 0.25rem; }
+    .signature-line { width: 180px; border-bottom: 2px solid #0f172a; height: 1.75rem; }
+    .date-badge {
+      background: #f1f5f9; border-radius: 0.45rem; padding: 0.4rem 0.9rem;
+      font-size: 0.86rem; font-weight: 500; color: #0f172a; border: 1px solid #e2e8f0;
+    }
+
+    /* ---------- PRINT ---------- */
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .a4-page {
+        width: 210mm; min-height: 297mm;
+        border: none; border-radius: 0;
+        box-shadow: none; padding: 12mm;
+        margin: 0;
+      }
+      .icon-btn, .med-table-footer { display: none !important; }
+      .med-table thead { background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .field-card { background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      @page { size: A4; margin: 0; }
+    }
+
+    @media (max-width: 820px) {
+      .a4-page { width: 100%; min-height: auto; padding: 1rem; }
+      .notes-grid { grid-template-columns: 1fr; }
+      .signature-area { flex-direction: column; align-items: flex-start; gap: 0.75rem; margin-top: 1.5rem; }
+      .med-table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="a4-page">
+
+  <!-- HEADER -->
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem; padding-bottom:0.75rem; border-bottom:2px solid #0f172a;">
+    <div>
+      <div style="font-size:1.15rem; font-weight:700; color:#0f172a;">Dr. Ayesha Rahman</div>
+      <div style="font-size:0.75rem; color:#475569;">MBBS, FCPS (Medicine) · Internal Medicine & Diabetology</div>
+      <div style="font-size:0.7rem; color:#64748b; margin-top:0.15rem;">BMDC Reg. No: 12345 · Chamber: Green Life Hospital, Dhaka</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.65rem; color:#94a3b8; text-transform:uppercase; letter-spacing:0.05em;">Prescription</div>
+      <div style="font-size:0.8rem; font-weight:600; color:#0f172a;">#Rx-2025-001</div>
+    </div>
+  </div>
+
+  <!-- DOCTOR & PATIENT -->
+  <div class="grid-row" style="grid-template-columns: 1fr 1fr;">
+    <div>
+      <div class="section-title">Doctor Information</div>
+      <div style="margin-bottom:0.55rem;">
+        <span class="label">Name</span>
+        <div class="value">Dr. Ayesha Rahman</div>
+      </div>
+      <div style="margin-bottom:0.55rem;">
+        <span class="label">Degree</span>
+        <div class="value">MBBS, FCPS (Medicine)</div>
+      </div>
+      <div>
+        <span class="label">Speciality</span>
+        <div class="value">Internal Medicine & Diabetology</div>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">Patient Information</div>
+      <div style="margin-bottom:0.55rem;">
+        <span class="label">Name</span>
+        <div class="value">Md. Kamal Hossain</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; margin-bottom:0.55rem;">
+        <div>
+          <span class="label">Age</span>
+          <div class="value">46</div>
+        </div>
+        <div>
+          <span class="label">Gender</span>
+          <div class="value">Male</div>
+        </div>
+      </div>
+      <div>
+        <span class="label">Phone</span>
+        <div class="value">+880 1712-345678</div>
+      </div>
+    </div>
+  </div>
+
+  <hr />
+
+  <!-- DIAGNOSIS -->
+  <div style="margin-bottom:0.75rem;">
+    <span class="label">Diagnosis <span class="bangla-sub">(রোগের নাম)</span></span>
+    <div class="value" style="font-weight:500;">Type 2 Diabetes Mellitus, Hypertension (Stage 1)</div>
+  </div>
+
+  <!-- MEDICINE TABLE -->
+  <div style="margin-top:1rem;">
+    <div class="section-title">Medicine & Dosage</div>
+
+    <div class="med-table-wrapper">
+      <table class="med-table" id="medicineTable">
+        <thead>
+          <tr>
+            <th style="width:24px;"></th>
+            <th>Medicine Name</th>
+            <th style="width:150px;">Dosage <span class="bangla-sub">(কতটুকু)</span></th>
+            <th style="width:150px;">Frequency <span class="bangla-sub">(দিনে কতবার)</span></th>
+            <th style="width:130px;">Duration <span class="bangla-sub">(কত দিন)</span></th>
+            <th>Instructions <span class="bangla-sub">(খাবারের আগে/পরে)</span></th>
+            <th style="width:32px;"></th>
+          </tr>
+        </thead>
+        <tbody id="medicineBody"></tbody>
+      </table>
+
+      <div class="med-table-footer">
+        <span>Add, edit or remove medicine rows</span>
+        <button type="button" class="icon-btn add" title="Add medicine" onclick="addRow()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+               fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLINICAL NOTES -->
+  <div style="margin-top:1.25rem;">
+    <div class="section-title">Clinical Notes & Assessment</div>
+    <div class="notes-grid">
+      <div class="field-card">
+        <span class="label">Chief Complaint <span class="bangla-sub">(রোগীর প্রধান সমস্যা)</span></span>
+        <div class="value plain">Frequent urination, excessive thirst, fatigue for 2 weeks</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Symptoms <span class="bangla-sub">(রোগীর লক্ষণ)</span></span>
+        <div class="value plain">Polyuria, polydipsia, blurred vision, mild headache</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Medical History <span class="bangla-sub">(পূর্বের রোগের ইতিহাস)</span></span>
+        <div class="value plain">Hypertension since 2018, no previous diabetes, no surgeries</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Examination <span class="bangla-sub">(ডাক্তার কী পরীক্ষা করেছেন)</span></span>
+        <div class="value plain">BP 148/92 mmHg, BMI 31.2, random blood sugar 246 mg/dL, foot exam normal</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Diagnosis <span class="bangla-sub">(রোগ নির্ণয়)</span></span>
+        <div class="value plain">Type 2 Diabetes Mellitus (newly diagnosed), Essential Hypertension</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Treatment Plan <span class="bangla-sub">(চিকিৎসার পরিকল্পনা)</span></span>
+        <div class="value plain">Start Metformin + Amlodipine + Atorvastatin, lifestyle modification, diabetic diet</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Follow-up Date <span class="bangla-sub">(পরবর্তী সাক্ষাতের তারিখ)</span></span>
+        <div class="value plain">2025-06-15</div>
+      </div>
+      <div class="field-card">
+        <span class="label">Doctor Notes <span class="bangla-sub">(ডাক্তারের অতিরিক্ত মন্তব্য)</span></span>
+        <div class="value plain">Monitor blood glucose twice weekly, reduce salt intake, 30 min walking daily.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGNATURE -->
+  <div class="signature-area">
+    <div class="signature-box">
+      <span class="label">Doctor's Signature / Digital Signature</span>
+      <div class="signature-line"></div>
+      <span style="font-size:0.75rem; color:#475569;">Dr. Ayesha Rahman</span>
+    </div>
+    <div class="signature-box" style="align-items:flex-end;">
+      <span class="label">Prescription Date</span>
+      <div class="date-badge">15 May 2025</div>
+    </div>
+  </div>
+
+  <div style="margin-top:0.75rem; font-size:0.63rem; color:#94a3b8; text-align:center;">
+    This is a digital prescription · Valid for 30 days from issue date · Please follow dosage strictly
+  </div>
+</div>
+
+<script>
+  /* =========================================================
+     Frequency helper: doctor types e.g. "111" → "1+1+1"
+     ========================================================= */
+  function formatFrequency(raw) {
+    const digits = raw.replace(/[^0-9]/g, '');
+    if (!digits) return '—';
+    return digits.split('').join('+');
+  }
+  function updateFrequency(input) {
+    const display = input.closest('.freq-wrap').querySelector('.freq-display');
+    display.textContent = formatFrequency(input.value);
+  }
+
+  /* =========================================================
+     Dosage — dropdown + custom
+     ========================================================= */
+  function initDosage(row) {
+    const select = row.querySelector('.dosage-select');
+    const customWrap = row.querySelector('.dosage-custom');
+    const customInput = row.querySelector('.dosage-custom-input');
+    select.addEventListener('change', () => {
+      if (select.value === '__custom__') {
+        customWrap.classList.add('show');
+        customInput.focus();
+      } else {
+        customWrap.classList.remove('show');
+        customInput.value = '';
+      }
+    });
+  }
+
+  /* =========================================================
+     Instructions — dropdown + custom
+     ========================================================= */
+  function initInstructions(row) {
+    const select = row.querySelector('.instr-select');
+    const customWrap = row.querySelector('.instr-custom');
+    const customInput = row.querySelector('.instr-custom-input');
+    select.addEventListener('change', () => {
+      if (select.value === '__custom__') {
+        customWrap.classList.add('show');
+        customInput.focus();
+      } else {
+        customWrap.classList.remove('show');
+        customInput.value = '';
+      }
+    });
+  }
+
+  /* =========================================================
+     Row creation
+     ========================================================= */
+  function createRow() {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="text-align:center; color:#94a3b8; font-size:0.7rem; font-weight:600;"></td>
+      <td><input class="med-input" placeholder="Medicine name" /></td>
+      <td>
+        <div class="dosage-wrap">
+          <select class="med-input med-select dosage-select">
+            <option value="1">1 tablet</option>
+            <option value="1/2">1/2 tablet</option>
+            <option value="1/3">1/3 tablet</option>
+            <option value="1/4">1/4 tablet</option>
+            <option value="2">2 tablets</option>
+            <option value="1 tsp">1 tsp</option>
+            <option value="2 tsp">2 tsp</option>
+            <option value="__custom__">✎ Custom…</option>
+          </select>
+          <div class="dosage-custom">
+            <input class="med-input dosage-custom-input" placeholder="Type dosage…" />
+          </div>
+        </div>
+      </td>
+      <td>
+        <div class="freq-wrap">
+          <input class="med-input freq-input" maxlength="6" placeholder="111" oninput="updateFrequency(this)" />
+          <div class="freq-display">—</div>
+        </div>
+      </td>
+      <td>
+        <div class="duration-wrap">
+          <input class="med-input duration-num" type="number" min="1" placeholder="7" />
+          <select class="med-input med-select duration-unit">
+            <option value="days">Days</option>
+            <option value="month">Month</option>
+          </select>
+        </div>
+      </td>
+      <td>
+        <div class="instr-wrap">
+          <select class="med-input med-select instr-select">
+            <option value="After meals">After meals</option>
+            <option value="Before meals">Before meals</option>
+            <option value="With meals">With meals</option>
+            <option value="At night">At night</option>
+            <option value="Empty stomach">Empty stomach</option>
+            <option value="__custom__">✎ Custom…</option>
+          </select>
+          <div class="instr-custom">
+            <input class="med-input instr-custom-input" placeholder="Type custom instruction…" />
+          </div>
+        </div>
+      </td>
+      <td style="text-align:center;">
+        <button type="button" class="icon-btn remove" title="Remove row" onclick="removeRow(this)">×</button>
+      </td>
+    `;
+    return tr;
+  }
+
+  function addRow(prefill) {
+    const tbody = document.getElementById('medicineBody');
+    const tr = createRow();
+    tbody.appendChild(tr);
+    initDosage(tr);
+    initInstructions(tr);
+    renumberRows();
+
+    if (prefill) {
+      const nameInput = tr.querySelector('input[placeholder="Medicine name"]');
+      const dosageSelect = tr.querySelector('.dosage-select');
+      const dosageCustom = tr.querySelector('.dosage-custom-input');
+      const freqInput = tr.querySelector('.freq-input');
+      const durNum = tr.querySelector('.duration-num');
+      const durUnit = tr.querySelector('.duration-unit');
+      const instrSelect = tr.querySelector('.instr-select');
+      const instrCustom = tr.querySelector('.instr-custom-input');
+
+      if (prefill.name) nameInput.value = prefill.name;
+
+      if (prefill.dosage) {
+        const optionExists = [...dosageSelect.options].some(o => o.value === prefill.dosage);
+        if (optionExists) {
+          dosageSelect.value = prefill.dosage;
+        } else {
+          dosageSelect.value = '__custom__';
+          dosageSelect.dispatchEvent(new Event('change'));
+          dosageCustom.value = prefill.dosage;
+        }
+      }
+
+      if (prefill.freq) {
+        freqInput.value = prefill.freq;
+        updateFrequency(freqInput);
+      }
+      if (prefill.duration) durNum.value = prefill.duration;
+      if (prefill.unit) durUnit.value = prefill.unit;
+
+      if (prefill.instr) {
+        const optionExists = [...instrSelect.options].some(o => o.value === prefill.instr);
+        if (optionExists) {
+          instrSelect.value = prefill.instr;
+        } else {
+          instrSelect.value = '__custom__';
+          instrSelect.dispatchEvent(new Event('change'));
+          instrCustom.value = prefill.instr;
+        }
+      }
+    }
+
+    const firstInput = tr.querySelector('input');
+    if (firstInput) firstInput.focus();
+  }
+
+  function removeRow(btn) {
+    const tbody = document.getElementById('medicineBody');
+    if (tbody.querySelectorAll('tr').length <= 1) {
+      const row = btn.closest('tr');
+      row.querySelectorAll('input').forEach(i => i.value = '');
+      row.querySelectorAll('.freq-display').forEach(d => d.textContent = '—');
+      row.querySelectorAll('.dosage-custom, .instr-custom').forEach(el => el.classList.remove('show'));
+      return;
+    }
+    btn.closest('tr').remove();
+    renumberRows();
+  }
+
+  function renumberRows() {
+    document.querySelectorAll('#medicineBody tr').forEach((row, i) => {
+      const cell = row.querySelector('td:first-child');
+      if (cell) cell.textContent = i + 1;
+    });
+  }
+
+  /* =========================================================
+     Initial sample rows (spec sample data)
+     ========================================================= */
+  addRow({ name: 'Metformin 500 mg', dosage: '1', freq: '111', duration: 30, unit: 'days', instr: 'After meals' });
+  addRow({ name: 'Amlodipine 5 mg',   dosage: '1', freq: '101', duration: 30, unit: 'days', instr: 'Before meals' });
+  addRow({ name: 'Atorvastatin 10 mg', dosage: '1', freq: '1', duration: 30, unit: 'days', instr: 'At night' });
+</script>
+</body>
+</html>

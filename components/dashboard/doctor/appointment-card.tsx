@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useId, useState } from 'react'
 import type { ChangeEvent } from "react"
 import { updateAppointmentStatus } from '@/lib/api/actions/doctor/update-appointment-status'
+import { savePrescription } from '@/lib/api/actions/doctor/prescription'
 import { APPOINTMENT_STATUSES } from '@/const/appointment'
 import { Button } from "@/components/ui/button"
 import { CheckCircle2, Clock, Calendar, Stethoscope, Building2, MapPin, FileText, RefreshCw, Video, FileSpreadsheet, Save, Plus, X } from 'lucide-react'
@@ -35,7 +36,7 @@ const createEmptyMedicine = (id: number): MedicineRow => ({
   customDosage: "",
   frequency: "",
   duration: "",
-  durationUnit: "",
+  durationUnit: "days",
   instructions: "",
   customInstructions: "",
 })
@@ -203,8 +204,9 @@ export default function DoctorAppointmentCard({
   })
 
   const [followUpInterval, setFollowUpInterval] = useState("")
-  const [followUpUnit, setFollowUpUnit] = useState<"days" | "months" | "">("")
+  const [followUpUnit, setFollowUpUnit] = useState<"days" | "months" | "">("days")
   const [prescriptionCreatedAt, setPrescriptionCreatedAt] = useState<Date | null>(null)
+  const [savingPrescription, setSavingPrescription] = useState(false)
   const [medicines, setMedicines] = useState<MedicineRow[]>(INITIAL_MEDICINES)
   const [nextMedicineId, setNextMedicineId] = useState(INITIAL_MEDICINES.length + 1)
   const followUpDate = calculateFollowUpDate(
@@ -269,6 +271,56 @@ export default function DoctorAppointmentCard({
         : current.filter((medicine) => medicine.id !== id)
     )
   }
+
+  const handleSavePrescription = async () => {
+    if (!prescriptionCreatedAt || savingPrescription) return
+
+    setSavingPrescription(true)
+    try {
+      const singlePrescription = await savePrescription({
+        doctorId: appointment.doctorId,
+        patientId: appointment.patientId,
+        appointmentId: appointment._id ?? "",
+        orderId: appointment.orderId || appointment.orderInfo?.orderId,
+        createdAt: prescriptionCreatedAt.toISOString(),
+        diagnosis: notesForm.diagnosis,
+        clinicalNotes: {
+          chiefComplaint: notesForm.chiefComplaint,
+          symptoms: notesForm.symptoms,
+          medicalHistory: notesForm.medicalHistory,
+          examination: notesForm.examination,
+          treatmentPlan: notesForm.treatmentPlan,
+          doctorNotes: notesForm.doctorNotes,
+        },
+        medicines: medicines.map((medicine) => ({
+          name: medicine.medicineName,
+          dosage: medicine.dosage,
+          customDosage: medicine.customDosage,
+          frequency: medicine.frequency,
+          duration: medicine.duration,
+          durationUnit: medicine.durationUnit,
+          instructions: medicine.instructions,
+          customInstructions: medicine.customInstructions,
+        })),
+        followUp: {
+          interval: followUpInterval,
+          unit: followUpUnit,
+          date: followUpDate,
+        },
+      })
+      console.log("Prescription saved successfully:", singlePrescription)
+      toast.success("Prescription saved.")
+      setModalOpen(false)
+    } catch (error) {
+      console.error("Failed to save prescription:", error)
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save prescription."
+      )
+    } finally {
+      setSavingPrescription(false)
+    }
+  }
+
 
   return (
     <div className="group flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-xs transition-all hover:border-brand/40 hover:shadow-md">
@@ -763,8 +815,8 @@ export default function DoctorAppointmentCard({
               <Button type="button" size="lg" variant="outline" onClick={() => setModalOpen(false)}>
                 <X aria-hidden="true" /> Close
               </Button>
-              <Button type="button" size="lg" onClick={() => toast.info("Prescription saving is not connected yet.")}>
-                <Save aria-hidden="true" /> Save Prescription
+              <Button type="button" size="lg" onClick={() => void handleSavePrescription()} disabled={savingPrescription}>
+                <Save aria-hidden="true" /> {savingPrescription ? "Saving…" : "Save Prescription"}
               </Button>
             </footer>
           </div>

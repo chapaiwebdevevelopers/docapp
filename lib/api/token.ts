@@ -33,7 +33,7 @@ export const authFetch = async (api: string, options?: AuthFetchOptions) => {
       ...options?.headers,
       /*  send token to the backend as authorization*/
 
-        // authorization:`Bearer ${token}`,
+        authorization:`Bearer ${token}`,
     },
     body: options?.body,
   })

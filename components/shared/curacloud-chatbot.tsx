@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { MessageCircle, Send, Sparkles, X } from "lucide-react"
 
 import { useSession } from "@/lib/auth-client"
@@ -199,11 +200,22 @@ export default function CuraCloudChatbot() {
                 </span>
                 <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-heading shadow-sm">
                   Hi! I&apos;m CuraCloud Assistant.{" "}
-                  {sessionPending
-                    ? "Checking your session..."
-                    : token
-                      ? "How can I help you today?"
-                      : "Please sign in to your account to start chatting."}
+                  {sessionPending ? (
+                    "Checking your session..."
+                  ) : token ? (
+                    "How can I help you today?"
+                  ) : (
+                    <>
+                      Please{" "}
+                      <Link
+                        href="/signin"
+                        className="font-semibold text-brand underline underline-offset-2"
+                      >
+                        sign in
+                      </Link>{" "}
+                      to your account to start chatting.
+                    </>
+                  )}
                 </p>
               </div>
             ) : (

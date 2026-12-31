@@ -12,9 +12,8 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   const showDemoLogin =
-    process.env.DEMO_LOGIN_ENABLED === "true" &&
-    (process.env.NODE_ENV === "development" ||
-      process.env.VERCEL_ENV === "preview")
+    process.env.DEMO_LOGIN_ENABLED === "true" 
+    
 
   return (
     <main className="min-h-[calc(100vh-4rem)] w-full bg-page">

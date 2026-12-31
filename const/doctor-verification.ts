@@ -10,7 +10,8 @@ export const DOCTOR_VERIFICATION_STATUSES = [
   "rejected",
   "verification_expired",
   "suspended",
-  "revoked"
+  "revoked",
+  "verified"
 ] as const;
 
 export type DoctorVerificationStatus = typeof DOCTOR_VERIFICATION_STATUSES[number];
@@ -24,6 +25,7 @@ export const STATUS_LABELS: Record<DoctorVerificationStatus, string> = {
   documents_invalid: "Documents Invalid",
   resubmission_required: "Resubmission Required",
   approved: "Approved",
+  "verified": "Verified",
   rejected: "Rejected",
   verification_expired: "Verification Expired",
   suspended: "Suspended",
@@ -39,6 +41,7 @@ export const STATUS_COLORS: Record<DoctorVerificationStatus, string> = {
   documents_invalid: "bg-red-100 text-red-700 border-red-200",
   resubmission_required: "bg-purple-100 text-purple-700 border-purple-200",
   approved: "bg-green-100 text-green-700 border-green-200",
+  verified: "bg-green-100 text-green-700 border-green-200",
   rejected: "bg-red-100 text-red-700 border-red-200",
   verification_expired: "bg-gray-100 text-gray-700 border-gray-200",
   suspended: "bg-red-100 text-red-700 border-red-200",

@@ -6,10 +6,10 @@ import {
   DEFAULT_USER_ROLE,
   ROLE_DASHBOARD_ROUTES,
 } from "@/const/auth"
-import { auth } from "@/lib/auth"
+import { getAuth } from "@/lib/auth"
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({
+  const session = await getAuth().api.getSession({
     headers: await headers(),
   })
 

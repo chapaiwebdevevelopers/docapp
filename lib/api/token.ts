@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { auth } from "../auth";
+import { getAuth } from "../auth";
 import { redirect } from "next/navigation";
 
 type AuthFetchOptions = {
@@ -10,7 +10,7 @@ type AuthFetchOptions = {
 
 // Get session from the frontend and send it to backend by headers 
 export const getSession = async () => {
-  const session = await auth.api.getSession({
+  const session = await getAuth().api.getSession({
     headers: await headers()
   })
   return session;

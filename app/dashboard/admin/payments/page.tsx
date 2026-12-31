@@ -1,5 +1,5 @@
 import { getAllPaymentInfo } from '@/lib/api/actions/admin/getAllPayment';
-import { auth } from '@/lib/auth';
+import { getAuth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import PaymentsTable from '@/components/dashboard/admin/payments-table';
 import { actionMethod } from '@/lib/api/actionmethod';
@@ -98,7 +98,7 @@ function normalizeBooking(value: unknown): ApiBooking | null {
 }
 
 const AdminPaymentPage = async () => {
-    const session = await auth.api.getSession({
+    const session = await getAuth().api.getSession({
         headers: await headers(),
     });
 

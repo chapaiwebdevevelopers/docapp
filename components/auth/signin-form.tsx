@@ -16,6 +16,14 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { signIn } from "@/lib/auth-client"
 
+const DEMO_ROLES = [
+  { role: "admin", label: "Admin" },
+  { role: "doctor", label: "Doctor" },
+  { role: "patient", label: "Patient" },
+] as const
+
+type DemoRole = (typeof DEMO_ROLES)[number]["role"]
+
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
@@ -47,6 +55,9 @@ export default function SignInForm() {
   const [form, setForm] = React.useState<SignInFormValues>(INITIAL_SIGN_IN_FORM)
   const [showPassword, setShowPassword] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
+  const [demoSubmitting, setDemoSubmitting] = React.useState<DemoRole | null>(
+    null
+  )
   const [error, setError] = React.useState<string>("")
 
   function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -83,8 +94,46 @@ export default function SignInForm() {
     }
   }
 
+  async function handleDemoSignIn(role: DemoRole) {
+    setError("")
+    setDemoSubmitting(role)
+
+    try {
+      const response = await fetch("/api/dev-demo-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      })
+
+      if (!response.ok) {
+        const result: unknown = await response.json()
+        const message =
+          result !== null &&
+          typeof result === "object" &&
+          "message" in result &&
+          typeof result.message === "string"
+            ? result.message
+            : "Demo sign-in failed. Check the development-only server configuration."
+        throw new Error(message)
+      }
+
+      const callbackUrl = getSafeCallbackUrl()
+      router.push(callbackUrl ?? ROLE_DASHBOARD_ROUTES[role])
+      router.refresh()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Demo sign-in failed. Check the development-only server configuration."
+      )
+    } finally {
+      setDemoSubmitting(null)
+    }
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (demoSubmitting !== null) return
     setError("")
     setSubmitting(true)
 
@@ -137,6 +186,7 @@ export default function SignInForm() {
         <Button
           type="button"
           variant="outline"
+          disabled={submitting || demoSubmitting !== null}
           onClick={handleGoogleSignIn}
           className="h-10 w-full gap-2.5 border-border bg-surface text-sm font-semibold text-heading hover:bg-surface-subtle"
         >
@@ -241,7 +291,7 @@ export default function SignInForm() {
           {/* Submit */}
           <Button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || demoSubmitting !== null}
             className="mt-1 h-10 w-full gap-2 bg-brand-gradient text-sm font-semibold text-on-primary shadow-primary hover:opacity-95"
           >
             {submitting ? (
@@ -254,6 +304,36 @@ export default function SignInForm() {
             )}
           </Button>
         </form>
+
+        {process.env.NODE_ENV === "development" ? (
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="mb-1 text-center text-xs font-semibold text-heading">
+              Development quick sign-in
+            </p>
+            <p className="mb-3 text-center text-[11px] leading-5 text-caption">
+              Demo accounts are configured on the server and unavailable in
+              production.
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_ROLES.map(({ role, label }) => (
+                <Button
+                  key={role}
+                  type="button"
+                  variant="outline"
+                  disabled={submitting || demoSubmitting !== null}
+                  onClick={() => handleDemoSignIn(role)}
+                  className="h-9 border-border bg-surface px-2 text-xs font-semibold text-heading hover:bg-surface-subtle"
+                >
+                  {demoSubmitting === role ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    label
+                  )}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         {/* Footer Link */}
         <p className="mt-5 text-center text-xs text-body sm:text-sm">

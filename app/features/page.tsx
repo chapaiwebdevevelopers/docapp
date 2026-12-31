@@ -55,6 +55,7 @@ const patientFeatures = [
   "Select an available appointment time and eligible visit type.",
   "Pay through Stripe Checkout using card, Apple Pay, or Google Pay when the backend checkout connection is active.",
   "View appointment history, payment status, and invoice details in the patient dashboard.",
+  "Chat with the CuraCloud AI assistant from any page after signing in.",
 ]
 
 const doctorFeatures = [

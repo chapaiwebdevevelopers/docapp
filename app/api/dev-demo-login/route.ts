@@ -31,20 +31,6 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
-  const demoLoginAllowed =
-    process.env.DEMO_LOGIN_ENABLED === "true" &&
-    (process.env.NODE_ENV === "development" ||
-      process.env.VERCEL_ENV === "preview")
-
-  if (!demoLoginAllowed) {
-    return Response.json(
-      { message: "Demo sign-in is unavailable." },
-      {
-        status: 404,
-      }
-    )
-  }
-
   const origin = request.headers.get("origin")
   if (!origin || origin !== new URL(request.url).origin) {
     return Response.json(

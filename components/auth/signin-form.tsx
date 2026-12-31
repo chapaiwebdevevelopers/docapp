@@ -24,10 +24,6 @@ const DEMO_ROLES = [
 
 type DemoRole = (typeof DEMO_ROLES)[number]["role"]
 
-interface SignInFormProps {
-  showDemoLogin: boolean
-}
-
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
@@ -54,7 +50,7 @@ function GoogleIcon() {
 const inputClass =
   "h-10 w-full rounded-lg border border-border bg-surface pl-9.5 pr-3 text-sm text-heading placeholder:text-caption outline-none transition-colors focus:border-brand focus:ring-3 focus:ring-brand/15"
 
-export default function SignInForm({ showDemoLogin }: SignInFormProps) {
+export default function SignInForm() {
   const router = useRouter()
   const [form, setForm] = React.useState<SignInFormValues>(INITIAL_SIGN_IN_FORM)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -117,7 +113,7 @@ export default function SignInForm({ showDemoLogin }: SignInFormProps) {
           "message" in result &&
           typeof result.message === "string"
             ? result.message
-            : "Demo sign-in failed. Check the development-only server configuration."
+            : "Quick sign-in failed. Check the server demo-account configuration."
         throw new Error(message)
       }
 
@@ -128,7 +124,7 @@ export default function SignInForm({ showDemoLogin }: SignInFormProps) {
       setError(
         err instanceof Error
           ? err.message
-          : "Demo sign-in failed. Check the development-only server configuration."
+          : "Quick sign-in failed. Check the server demo-account configuration."
       )
     } finally {
       setDemoSubmitting(null)
@@ -309,35 +305,32 @@ export default function SignInForm({ showDemoLogin }: SignInFormProps) {
           </Button>
         </form>
 
-        {showDemoLogin ? (
-          <div className="mt-5 border-t border-border pt-4">
-            <p className="mb-1 text-center text-xs font-semibold text-heading">
-              Development quick sign-in
-            </p>
-            <p className="mb-3 text-center text-[11px] leading-5 text-caption">
-              Demo accounts are configured on the server and unavailable in
-              production.
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {DEMO_ROLES.map(({ role, label }) => (
-                <Button
-                  key={role}
-                  type="button"
-                  variant="outline"
-                  disabled={submitting || demoSubmitting !== null}
-                  onClick={() => handleDemoSignIn(role)}
-                  className="h-9 border-border bg-surface px-2 text-xs font-semibold text-heading hover:bg-surface-subtle"
-                >
-                  {demoSubmitting === role ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    label
-                  )}
-                </Button>
-              ))}
-            </div>
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="mb-1 text-center text-xs font-semibold text-heading">
+            Quick sign-in by role
+          </p>
+          <p className="mb-3 text-center text-[11px] leading-5 text-caption">
+            Demo accounts are configured securely on the server.
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {DEMO_ROLES.map(({ role, label }) => (
+              <Button
+                key={role}
+                type="button"
+                variant="outline"
+                disabled={submitting || demoSubmitting !== null}
+                onClick={() => handleDemoSignIn(role)}
+                className="h-9 border-border bg-surface px-2 text-xs font-semibold text-heading hover:bg-surface-subtle"
+              >
+                {demoSubmitting === role ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  label
+                )}
+              </Button>
+            ))}
           </div>
-        ) : null}
+        </div>
 
         {/* Footer Link */}
         <p className="mt-5 text-center text-xs text-body sm:text-sm">

@@ -11,6 +11,11 @@ export const metadata: Metadata = {
 }
 
 export default function SignInPage() {
+  const showDemoLogin =
+    process.env.DEMO_LOGIN_ENABLED === "true" &&
+    (process.env.NODE_ENV === "development" ||
+      process.env.VERCEL_ENV === "preview")
+
   return (
     <main className="min-h-[calc(100vh-4rem)] w-full bg-page">
       <section className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-4xl items-center justify-center px-4 py-8 sm:px-6 lg:py-10">
@@ -43,7 +48,7 @@ export default function SignInPage() {
           </div>
 
           {/* Right Sign In Form */}
-          <SignInForm />
+          <SignInForm showDemoLogin={showDemoLogin} />
         </div>
       </section>
     </main>

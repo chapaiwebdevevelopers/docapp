@@ -31,10 +31,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export async function POST(request: Request) {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.DEMO_LOGIN_ENABLED !== "true"
-  ) {
+  const demoLoginAllowed =
+    process.env.DEMO_LOGIN_ENABLED === "true" &&
+    (process.env.NODE_ENV === "development" ||
+      process.env.VERCEL_ENV === "preview")
+
+  if (!demoLoginAllowed) {
     return Response.json(
       { message: "Demo sign-in is unavailable." },
       {

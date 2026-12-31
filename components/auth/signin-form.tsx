@@ -24,6 +24,10 @@ const DEMO_ROLES = [
 
 type DemoRole = (typeof DEMO_ROLES)[number]["role"]
 
+interface SignInFormProps {
+  showDemoLogin: boolean
+}
+
 function GoogleIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden="true">
@@ -50,7 +54,7 @@ function GoogleIcon() {
 const inputClass =
   "h-10 w-full rounded-lg border border-border bg-surface pl-9.5 pr-3 text-sm text-heading placeholder:text-caption outline-none transition-colors focus:border-brand focus:ring-3 focus:ring-brand/15"
 
-export default function SignInForm() {
+export default function SignInForm({ showDemoLogin }: SignInFormProps) {
   const router = useRouter()
   const [form, setForm] = React.useState<SignInFormValues>(INITIAL_SIGN_IN_FORM)
   const [showPassword, setShowPassword] = React.useState(false)
@@ -305,7 +309,7 @@ export default function SignInForm() {
           </Button>
         </form>
 
-        {process.env.NODE_ENV === "development" ? (
+        {showDemoLogin ? (
           <div className="mt-5 border-t border-border pt-4">
             <p className="mb-1 text-center text-xs font-semibold text-heading">
               Development quick sign-in

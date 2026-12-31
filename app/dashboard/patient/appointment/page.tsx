@@ -101,8 +101,6 @@ export default async function PatientAppointment() {
                                 ? "bg-success-soft text-success border-success-border"
                                 : appt.status === "cancelled"
                                 ? "bg-danger-soft text-danger border-danger-border"
-                                : appt.status === "paid"
-                                ? "bg-warning-soft text-warning border-warning-border"
                                 : appt.status === "reschedule"
                                 ? "bg-brand-soft text-brand border-brand-border"
                                 : "bg-surface-subtle text-heading border-border";

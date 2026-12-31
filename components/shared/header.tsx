@@ -3,7 +3,18 @@
 import * as React from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { CalendarDays, LayoutDashboard, LogOut, Menu, Settings, User, X } from "lucide-react"
+import { useTheme } from "next-themes"
+import {
+  CalendarDays,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Moon,
+  Settings,
+  Sun,
+  User,
+  X,
+} from "lucide-react"
 
 import {
   AUTH_ROUTES,
@@ -26,6 +37,7 @@ import {
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/doctors", label: "Doctors" },
+  { href: "/features", label: "Features" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ]
@@ -49,6 +61,7 @@ function getDashboardRoute(role?: string | null) {
 export default function Header() {
   const pathname = usePathname()
   const router = useRouter()
+  const { resolvedTheme, setTheme } = useTheme()
   const { data: session, isPending } = useSession()
   const [mobileOpenPath, setMobileOpenPath] = React.useState<string | null>(null)
   const [loggingOut, setLoggingOut] = React.useState(false)
@@ -70,6 +83,10 @@ export default function Header() {
     userRole === "doctor"
       ? "/dashboard/doctor/settings"
       : `${dashboardHref}`
+
+  function handleToggleTheme() {
+    setTheme(resolvedTheme === "dark" ? "light" : "dark")
+  }
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -131,6 +148,20 @@ export default function Header() {
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label="Toggle color theme"
+            title="Toggle color theme"
+            className="flex size-9 items-center justify-center rounded-lg border border-border bg-surface text-body transition-colors hover:bg-surface-subtle hover:text-heading"
+          >
+            <Moon className="size-4 dark:hidden" aria-hidden="true" />
+            <Sun
+              className="hidden size-4 text-warning dark:block"
+              aria-hidden="true"
+            />
+          </button>
+
           {isPending ? (
             <span
               className="h-9 w-24 animate-pulse rounded-lg bg-surface-subtle"
@@ -259,6 +290,20 @@ export default function Header() {
             })}
 
             <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label="Toggle color theme"
+                className="inline-flex items-center gap-2 rounded-lg border border-border px-3.5 py-2.5 text-sm font-medium text-body transition-colors hover:bg-surface-subtle hover:text-heading"
+              >
+                <Moon className="size-4 dark:hidden" aria-hidden="true" />
+                <Sun
+                  className="hidden size-4 text-warning dark:block"
+                  aria-hidden="true"
+                />
+                Toggle theme
+              </button>
+
               {isPending ? (
                 <span
                   className="h-10 w-full animate-pulse rounded-lg bg-surface-subtle"

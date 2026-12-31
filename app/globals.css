@@ -217,6 +217,108 @@
   --shadow-avatar: 0 4px 12px rgba(14, 165, 160, 0.35);
 }
 
+.specialty-border-card {
+  position: relative;
+}
+
+@property --specialty-border-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.specialty-border-card::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: conic-gradient(
+      from var(--specialty-border-angle),
+      transparent 0deg 285deg,
+      var(--color-primary) 315deg,
+      var(--color-primary-gradient-end) 340deg,
+      transparent 360deg
+    )
+    border-box;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) padding-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  transition: opacity 180ms ease;
+}
+
+.specialty-border-card:hover::after,
+.specialty-border-card:focus-visible::after {
+  animation: specialty-border-shimmer 1.4s linear infinite;
+  opacity: 1;
+}
+
+@keyframes specialty-border-shimmer {
+  to {
+    --specialty-border-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specialty-border-card::after {
+    transition: none;
+  }
+
+  .specialty-border-card:hover::after,
+  .specialty-border-card:focus-visible::after {
+    animation: none;
+  }
+}
+
+.care-step-indicator svg {
+  animation: care-step-arrow-right 1.2s ease-in-out infinite;
+}
+
+@keyframes care-step-arrow-right {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateX(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateX(4px);
+  }
+}
+
+@media (max-width: 767px) {
+  .care-step-indicator svg {
+    animation-name: care-step-arrow-down;
+  }
+}
+
+@keyframes care-step-arrow-down {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: rotate(90deg) translateX(0);
+  }
+
+  50% {
+    opacity: 1;
+    transform: rotate(90deg) translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .care-step-indicator svg {
+    animation: none;
+  }
+}
+
 /* =====================================================================
    Bridge to Tailwind theme aliases (avoids self-referencing theme vars)
    ===================================================================== */

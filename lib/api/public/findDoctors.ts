@@ -75,8 +75,6 @@ export function normalizeDoctorRes(json: DoctorsApiResponse): {
         availabilityTone: user.availabilityTone ?? "muted",
       }
     })
-    console.log("Doctors from FindDoctors.ts",doctors)
-
     // Checking Total number of Doctor 
   const totalCount =
     !Array.isArray(json) && typeof json?.total === "number"

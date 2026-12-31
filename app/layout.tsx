@@ -3,6 +3,7 @@ import { Figtree, Manrope, Plus_Jakarta_Sans } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import Header from "@/components/shared/header"
+import CuraCloudChatbot from "@/components/shared/curacloud-chatbot"
 import { Toaster } from "@/components/ui/sonner"
 import { cn } from "@/lib/utils"
 
@@ -48,6 +49,7 @@ export default function RootLayout({
           <Header />
           {children}
           <Toaster position="top-right" />
+          <CuraCloudChatbot />
         </ThemeProvider>
       </body>
     </html>

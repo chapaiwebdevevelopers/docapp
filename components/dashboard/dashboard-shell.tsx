@@ -7,7 +7,6 @@ import { DEFAULT_USER_ROLE } from "@/const/auth"
 import type { DashboardRole } from "@/type/dashboard"
 import DashboardNavbar from "@/components/dashboard/dashboard-navbar"
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar"
-import DashboardChatbot from "@/components/dashboard/dashboard-chatbot"
 import { useSession } from "@/lib/auth-client"
 
 function resolveDashboardRole(
@@ -75,7 +74,6 @@ export default function DashboardShell({ children }: DashboardShellProps) {
         />
         <main className="min-w-0 flex-1">{children}</main>
       </div>
-      <DashboardChatbot />
     </div>
   )
 }

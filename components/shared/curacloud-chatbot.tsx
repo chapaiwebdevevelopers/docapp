@@ -12,7 +12,7 @@ type ChatMessage = {
   content: string
 }
 
-export default function DashboardChatbot() {
+export default function CuraCloudChatbot() {
   const { data: session, isPending: sessionPending } = useSession()
   const [isOpen, setIsOpen] = React.useState(false)
   const [message, setMessage] = React.useState("")
@@ -70,7 +70,7 @@ export default function DashboardChatbot() {
           role: "error",
           content: sessionPending
             ? "Your session is still loading. Please try again in a moment."
-            : "Please sign in again to use the chatbot.",
+            : "Please sign in to use the chatbot.",
         },
       ])
       return
@@ -159,7 +159,7 @@ export default function DashboardChatbot() {
       {isOpen ? (
         <section
           role="dialog"
-          aria-label="Dashboard assistant chat"
+          aria-label="CuraCloud assistant chat"
           className="flex h-[min(34rem,calc(100dvh-7rem))] max-h-[calc(100dvh-6rem)] w-[min(calc(100vw-2rem),23rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl shadow-slate-950/20"
         >
           <header className="flex items-center justify-between bg-brand-gradient px-4 py-3.5 text-on-primary">
@@ -169,7 +169,13 @@ export default function DashboardChatbot() {
               </span>
               <div>
                 <h2 className="text-sm font-bold">CuraCloud Assistant</h2>
-                <p className="text-xs text-white/80">Here to help</p>
+                <p className="text-xs text-white/80">
+                  {sessionPending
+                    ? "Checking your session..."
+                    : token
+                      ? "Here to help"
+                      : "Sign in to start chatting"}
+                </p>
               </div>
             </div>
             <button
@@ -192,8 +198,12 @@ export default function DashboardChatbot() {
                   <Sparkles className="size-4" aria-hidden="true" />
                 </span>
                 <p className="max-w-[85%] rounded-2xl rounded-tl-sm border border-border bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-heading shadow-sm">
-                  Hi! I&apos;m your dashboard assistant. How can I help you
-                  today?
+                  Hi! I&apos;m CuraCloud Assistant.{" "}
+                  {sessionPending
+                    ? "Checking your session..."
+                    : token
+                      ? "How can I help you today?"
+                      : "Please sign in to your account to start chatting."}
                 </p>
               </div>
             ) : (
@@ -246,11 +256,11 @@ export default function DashboardChatbot() {
             onSubmit={handleSubmit}
             className="flex items-center gap-2 border-t border-border bg-surface p-3"
           >
-            <label className="sr-only" htmlFor="dashboard-chat-message">
+            <label className="sr-only" htmlFor="curacloud-chat-message">
               Message the assistant
             </label>
             <input
-              id="dashboard-chat-message"
+              id="curacloud-chat-message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               placeholder="Type a message..."
